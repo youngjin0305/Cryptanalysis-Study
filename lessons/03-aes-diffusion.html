@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3강. 확산과 AES의 안전성 | 암호 분석 공부</title>
+<script src="../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-lesson="3">
+<main>
+  <h1>3강. 확산과 AES의 안전성</h1>
+  <div class="meta"><span>자료 1번 p.49–53</span></div>
+  <p class="lead">AES는 4라운드만 지나도 활성 S-box가 25개 이상이라, 어떤 차분 경로도 확률이 2⁻¹⁵⁰을 넘지 못합니다. 이 강의의 목표는 25가 어디서 나오는지 설명하는 것입니다. 필요한 선형대수는 여기서 설명합니다.</p>
+
+  <section id="active">
+    <h2>1. 공격자는 활성 S-box가 적기를 바란다</h2>
+    <p>1강에서 경로 확률은 <button type="button" class="term" data-t="active">활성 S-box</button>의 확률을 모두 곱한 값이었습니다. 따라서 설계자는 두 가지로 막을 수 있습니다.</p>
+    <ul>
+      <li><b>S-box를 잘 만든다</b>: DDT의 최댓값을 작게 합니다.</li>
+      <li><b>확산을 잘 시킨다</b>: 활성 S-box의 수를 늘립니다.</li>
+    </ul>
+    <p>S-box 하나의 확률이 최대 q이고 활성 S-box가 n개 이상이면, 모든 경로의 확률은 qⁿ 이하입니다. AES S-box는 q = 2⁻⁶입니다. 두 값을 바꿔 가며 한계가 어떻게 변하는지 보세요.</p>
+    <div id="lab-bound"></div>
+    <p>1강의 경로는 활성 S-box가 라운드마다 1, 1, 2개였고, 4라운드 직전의 두 개까지 세면 6개입니다. 코드로 모든 경로를 확인하니 이 암호의 4라운드 최솟값도 6개였습니다. 1강의 경로는 활성 개수로는 가장 좋은 경로입니다.</p>
+  </section>
+
+  <section id="linear">
+    <h2>2. 필요한 선형대수: 선형 사상</h2>
+    <p>함수 θ가 <b>선형</b>이라는 것은 더한 뒤에 넣으나, 넣은 뒤에 더하나 결과가 같다는 뜻입니다. 여기서 덧셈은 XOR입니다.</p>
+    <div class="eq"><math display="block"><mi>θ</mi><mo>(</mo><mi>a</mi><mo>⊕</mo><mi>b</mi><mo>)</mo><mo>=</mo><mi>θ</mi><mo>(</mo><mi>a</mi><mo>)</mo><mo>⊕</mo><mi>θ</mi><mo>(</mo><mi>b</mi><mo>)</mo></math></div>
+    <p>그래서 선형 함수를 지난 차분은 값과 상관없이 정확히 정해집니다.</p>
+    <div class="eq"><math display="block"><mi>θ</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>⊕</mo><mi>θ</mi><mo>(</mo><msup><mrow><mi>x</mi></mrow><mrow><mtext>*</mtext></mrow></msup><mo>)</mo><mo>=</mo><mi>θ</mi><mo>(</mo><mi>x</mi><mo>⊕</mo><msup><mrow><mi>x</mi></mrow><mrow><mtext>*</mtext></mrow></msup><mo>)</mo><mo>=</mo><mi>θ</mi><mo>(</mo><msup><mrow><mi>x</mi></mrow><mrow><mtext>′</mtext></mrow></msup><mo>)</mo></math></div>
+    <p>선형 함수는 모두 행렬 곱으로 쓸 수 있습니다. AES의 MixColumns도 4바이트 열에 4×4 행렬을 곱하는 연산입니다.</p>
+    <div class="eq"><math display="block"><mrow><mo>(</mo><mtable><mtr><mtd><msub><mi>y</mi><mn>0</mn></msub></mtd></mtr><mtr><mtd><msub><mi>y</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><msub><mi>y</mi><mn>2</mn></msub></mtd></mtr><mtr><mtd><msub><mi>y</mi><mn>3</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow><mo>=</mo><mrow><mo>(</mo><mtable><mtr><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd><mtd><mn>1</mn></mtd><mtd><mn>1</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd><mtd><mn>1</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd></mtr><mtr><mtd><mn>3</mn></mtd><mtd><mn>1</mn></mtd><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr></mtable><mo>)</mo></mrow><mrow><mo>(</mo><mtable><mtr><mtd><msub><mi>x</mi><mn>0</mn></msub></mtd></mtr><mtr><mtd><msub><mi>x</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><msub><mi>x</mi><mn>2</mn></msub></mtd></mtr><mtr><mtd><msub><mi>x</mi><mn>3</mn></msub></mtd></mtr></mtable><mo>)</mo></mrow></math></div>
+    <p>첫 줄은 y₀ = 2·x₀ ⊕ 3·x₁ ⊕ x₂ ⊕ x₃이라는 뜻입니다. 여기서 곱셈은 GF(2⁸)의 곱셈입니다. 규칙은 세 가지면 충분합니다.</p>
+    <ol>
+      <li>2를 곱하면 왼쪽으로 한 칸 민다.</li>
+      <li>8비트를 넘치면 11B를 XOR한다.</li>
+      <li>3·x = 2·x ⊕ x이다.</li>
+    </ol>
+    <p>예를 들어 2·6A = D4이고, 3·6A = D4 ⊕ 6A = BE입니다. 값을 바꿔서 확인해 보세요.</p>
+    <div id="lab-gf"></div>
+  </section>
+
+  <section id="branch">
+    <h2>3. 분기수: 확산의 세기 <small>p.49–50</small></h2>
+    <p><button type="button" class="term" data-t="branch">분기수(branch number)</button>는 선형 계층의 입력과 출력에서 활성 칸의 수를 더한 값의 최솟값입니다. w는 0이 아닌 칸의 개수입니다.</p>
+    <div class="eq"><math display="block"><mi>B</mi><mo>(</mo><mi>θ</mi><mo>)</mo><mo>=</mo><munder><mo>min</mo><mrow><mi>a</mi><mo>≠</mo><mn>0</mn></mrow></munder><mo>(</mo><mi>w</mi><mo>(</mo><mi>a</mi><mo>)</mo><mo>+</mo><mi>w</mi><mo>(</mo><mi>θ</mi><mo>(</mo><mi>a</mi><mo>)</mo><mo>)</mo><mo>)</mo></math></div>
+    <p>입력의 활성 칸은 이번 라운드의 활성 S-box이고, 출력의 활성 칸은 다음 라운드의 활성 S-box입니다. 그래서 분기수는 <b>연속한 두 라운드의 최소 활성 S-box 수</b>가 됩니다.</p>
+    <div id="lab-mix"></div>
+<div class="scroll"><table>
+  <tr><th>선형 계층</th><th>한 칸의 크기</th><th>분기수</th><th>최악의 예</th></tr>
+  <tr><td>예제 SPN의 비트 치환</td><td>4비트</td><td>2</td><td>0200 → 0040, 1 + 1</td></tr>
+  <tr><td>AES MixColumns</td><td>1바이트</td><td>5</td><td>6A 00 00 00 → D4 6A 6A BE, 1 + 4</td></tr>
+</table></div>
+    <p>비트 치환은 비트의 자리만 옮기므로 활성 비트 하나는 하나로 남습니다. 분기수를 키우려면 여러 비트를 XOR로 섞어야 합니다.</p>
+    <p>입력이 4칸이면 가능한 최댓값은 1 + 4 = 5입니다. 입력 한 칸만 활성일 때 출력이 많아야 4칸이기 때문입니다. 이 최댓값에 도달한 행렬을 <button type="button" class="term" data-t="mds">MDS 행렬</button>이라고 합니다. MixColumns는 MDS입니다. 활성 바이트가 1개나 2개인 모든 입력을 코드로 넣어 봐도 합이 5보다 작은 경우는 없었습니다.</p>
+    <div data-quiz="l3-branch"></div>
+  </section>
+
+  <section id="aes25">
+    <h2>4. AES 4라운드에 25개가 필요한 이유 <small>p.51–52</small></h2>
+    <p>AES 한 라운드는 SubBytes(S-box), ShiftRows(행을 옆으로 밀기), MixColumns(열을 섞기), 키 덧셈입니다. 아래에서 활성 바이트의 위치만 따라가 봅니다. 같은 열이 MixColumns를 지날 때 입력과 출력의 활성 수를 더하면 5 이상이어야 합니다.</p>
+    <div id="lab-aes"></div>
+    <p>25보다 줄일 수 없다는 것은 세 단계로 알 수 있습니다.</p>
+    <ol>
+      <li><b>활성 열 하나는 5를 만든다.</b> 어떤 열이 MixColumns에 들어갈 때 활성이면, 그 앞뒤 두 라운드의 활성 S-box가 5개 이상입니다. 분기수가 5이기 때문입니다.</li>
+      <li><b>활성 열도 5개 이상이다.</b> 1라운드에서 활성인 열을 c₁개, 3라운드에서 활성인 열을 c₃개라고 합시다. ShiftRows는 한 열의 네 바이트를 서로 다른 열로 보냅니다. 그래서 2라운드의 활성 열 하나를 보면, 입력의 활성 바이트는 c₁개 이하, 출력은 c₃개 이하입니다. 둘의 합이 5 이상이어야 하므로 c₁ + c₃ ≥ 5입니다.</li>
+      <li><b>곱한다.</b> 1·2라운드에서 5c₁개, 3·4라운드에서 5c₃개 이상이므로 전체는 5 × 5 = 25개 이상입니다.</li>
+    </ol>
+    <p>여기서 활성 열은 MixColumns에 들어가는 열을 말합니다. AES S-box의 DDT 최댓값은 4이고 확률로는 4/256 = 2⁻⁶입니다. 그래서 4라운드 경로의 확률은 다음을 넘지 못합니다.</p>
+    <div class="eq"><math display="block"><mi>p</mi><mo>≤</mo><msup><mrow><mo>(</mo><msup><mn>2</mn><mrow><mo>−</mo><mn>6</mn></mrow></msup><mo>)</mo></mrow><mn>25</mn></msup><mo>=</mo><msup><mrow><mn>2</mn></mrow><mrow><mrow><mo>−</mo><mn>150</mn></mrow></mrow></msup></math></div>
+    <p>AES 블록은 128비트입니다. 2강에서 본 대로 데이터는 1/p쌍 정도 필요한데, 2¹⁵⁰쌍은 존재하는 평문 전체보다 많습니다. 라운드별 최솟값을 DP로 구한 결과는 다음과 같습니다.</p>
+<div class="scroll"><table>
+  <tr><th>라운드</th><th class="m">1</th><th class="m">2</th><th class="m">3</th><th class="m">4</th><th class="m">5</th><th class="m">6</th><th class="m">7</th><th class="m">8</th></tr>
+  <tr><td>최소 활성 S-box</td><td class="m">1</td><td class="m">5</td><td class="m">9</td><td class="m">25</td><td class="m">26</td><td class="m">30</td><td class="m">34</td><td class="m">50</td></tr>
+</table></div>
+    <div class="note"><p><b>주의할 점.</b> 이 한계는 경로 하나의 확률에 대한 것입니다. 1강에서 본 것처럼 시작과 끝이 같은 여러 경로를 더하면 확률은 더 커질 수 있습니다. 또 6강부터 배우는 변형 공격은 경로 확률을 다른 방식으로 이용합니다.</p></div>
+    <div data-quiz="l3-c1c3"></div>
+  </section>
+
+  <section id="tools">
+    <h2>5. 좋은 경로를 찾는 도구 <small>p.53</small></h2>
+    <p>큰 암호의 경로는 손으로 찾기 어렵습니다. 연구에서는 다음 방법을 씁니다.</p>
+<div class="scroll"><table>
+  <tr><th>방법</th><th>생각하는 방식</th></tr>
+  <tr><td>Matsui의 분기 한정</td><td>백트래킹에 “남은 라운드의 최선”으로 가지치기를 더한다</td></tr>
+  <tr><td>MILP</td><td>활성 여부를 0과 1 변수로 두고, 분기수를 부등식으로 적어 합을 최소화한다</td></tr>
+  <tr><td>SAT/SMT</td><td>“확률이 이보다 좋은 경로가 있는가”를 논리식으로 바꿔 묻는다</td></tr>
+</table></div>
+    <p>이번 실습의 DP는 활성 위치만 기억하므로 상태가 2¹⁶개뿐입니다. 백준에서 하던 비트마스크 DP와 같습니다.</p>
+    <h3>슬라이드를 읽을 때 주의할 곳</h3>
+    <ul>
+      <li>p.51의 두 번째 화살표에는 S만 적혀 있습니다. 결과 행렬은 모든 칸이 활성이므로 ShiftRows와 MixColumns까지 지난 값으로 읽어야 합니다.</li>
+      <li>p.52의 3, 4라운드 키도 K0, K1로 적혀 있습니다. 앞 그림을 복사하면서 남은 표기로 보이며, 순서대로라면 다음 라운드 키입니다.</li>
+    </ul>
+  </section>
+
+  <section id="practice">
+    <h2>6. 연습 문제</h2>
+    <div data-quiz="l3-1" data-title="문제 1"></div>
+    <div data-quiz="l3-2" data-title="문제 2"></div>
+    <div data-quiz="l3-3" data-title="문제 3"></div>
+    <div id="drill"></div>
+    <h3>코드로 구현하기</h3>
+    <p>lesson3_practice.py에서 MixColumns와 DP 한 단계를 채워 보세요. 1, 5, 9, 25가 차례로 나오면 성공입니다.</p>
+    <ul class="files"><li><a href="../code/lesson3_practice.py" download>lesson3_practice.py</a> (빈칸)</li><li><a href="../code/lesson3_solution.py" download>lesson3_solution.py</a> (풀이)</li></ul>
+    <div data-quiz="l3-code" data-title="실행 결과"></div>
+    <div class="note"><p><b>더 해 보기.</b> DP에 역추적을 더해, 활성 S-box가 정확히 25개인 4라운드 패턴을 하나 출력해 보세요. 각 라운드의 비용 표를 버리지 말고 저장한 뒤, 마지막 패턴에서 시작해 비용이 맞아떨어지는 이전 패턴을 거꾸로 찾으면 됩니다. 나온 패턴은 <a href="#lab-aes">활성 패턴 만들기</a>에 넣어 확인할 수 있습니다.</p></div>
+  </section>
+</main>
+<script src="../assets/js/course.js"></script>
+<script src="../assets/js/ciphers.js"></script>
+<script src="../assets/js/site.js"></script>
+<script src="../assets/js/lesson3.js"></script>
+</body>
+</html>
