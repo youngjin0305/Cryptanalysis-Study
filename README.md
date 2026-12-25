@@ -8,7 +8,7 @@
 | 위치 | 내용 |
 | --- | --- |
 | `index.html` | 전체 로드맵 |
-| `lessons/` | 강의 페이지 (현재 1~4강, 6~10강) |
+| `lessons/` | 강의 페이지 (1~10강) |
 | `code/` | 파이썬 실습 코드와 풀이 |
 | `assets/js/course.js` | 강의 목록, 절 제목, 문제 id, 용어 설명 |
 | `assets/js/ciphers.js` | SPN, AES, DES, Mini-AES 계산 |

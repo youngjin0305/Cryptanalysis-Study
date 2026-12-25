@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5강. 라운드 수와 공격의 어려움 | 암호 분석 공부</title>
+<script src="../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-lesson="5">
+<main>
+  <h1>5강. 라운드 수와 공격의 어려움</h1>
+  <div class="meta"><span>푼 문제</span></div>
+  <p class="lead">이 강의의 질문은 하나입니다. <b>라운드가 늘면 왜 차분 공격에 필요한 데이터가 급격히 늘어날까요?</b> 4강에서 본 DES를 예로 답을 찾습니다.</p>
+
+  <section id="product">
+    <h2>1. 확률은 라운드마다 곱해진다</h2>
+    <p>1강에서 본 대로 <button type="button" class="term" data-t="trail">차분 특성</button>의 확률은 라운드별 확률의 곱입니다. 한 라운드에서 1/4이라도 열 라운드면 (1/4)¹⁰, 약 100만분의 1이 됩니다.</p>
+    <p>쌍 하나가 특성을 따를 확률이 p이면, N쌍 중 특성을 따르는 쌍의 <button type="button" class="term" data-t="expect">기대값</button>은 N × p입니다. 이 값이 1이 되려면 N은 1/p이어야 합니다.</p>
+    <div class="eq"><math display="block"><mi>N</mi><mo>×</mo><mi>p</mi><mo>=</mo><mi>c</mi><mspace width="1.2em"></mspace><mo>⇒</mo><mspace width="1.2em"></mspace><mi>N</mi><mo>=</mo><mfrac><mrow><mi>c</mi></mrow><mrow><mi>p</mi></mrow></mfrac></math></div>
+    <p>c는 얻고 싶은 <button type="button" class="term" data-t="right">옳은 쌍</button>의 수입니다. 확률이 절반이 되면 필요한 쌍은 두 배가 됩니다.</p>
+    <div id="lab-product"></div>
+    <div data-quiz="l5-mult"></div>
+    <p>1/p쌍을 모은다고 옳은 쌍이 꼭 하나 나오는 것은 아닙니다. 평균이 1일 뿐이고, 하나도 안 나오는 경우가 약 37%입니다. 그래서 실제로는 1/p의 몇 배를 모읍니다.</p>
+    <div id="lab-count"></div>
+  </section>
+
+  <section id="idle">
+    <h2>2. Feistel 구조에는 쉬는 라운드가 있다</h2>
+    <p>DES 같은 <button type="button" class="term" data-t="feistel">Feistel 구조</button>에서는 F에 들어가는 차분이 0이면 F에서 나오는 차분도 0입니다. 두 입력이 같으니 결과도 같기 때문입니다. 이런 라운드는 <b>확률 1로 지나갑니다.</b></p>
+    <p>쉬는 라운드와 활성 라운드가 번갈아 나오는 예를 봅시다. 0이 아닌 어떤 차분을 a라고 쓰고, 활성 라운드에서 F의 출력 차분이 0이 될 확률을 p라고 하겠습니다.</p>
+<div class="scroll"><table>
+  <tr><th>라운드</th><th>왼쪽 차분</th><th>오른쪽 차분(F의 입력)</th><th>F의 출력 차분</th><th>확률</th></tr>
+  <tr><td>1 (쉬는 라운드)</td><td class="m">a</td><td class="m">0</td><td class="m">0</td><td class="m">1</td></tr>
+  <tr><td>2 (활성 라운드)</td><td class="m">0</td><td class="m">a</td><td class="m">0</td><td class="m">p</td></tr>
+  <tr><td>3 (1과 같음)</td><td class="m">a</td><td class="m">0</td><td class="m">0</td><td class="m">1</td></tr>
+</table></div>
+    <p>두 라운드 뒤에 처음 차분으로 돌아왔습니다. 그래서 같은 조각을 계속 이어 붙일 수 있습니다. 이런 특성을 <button type="button" class="term" data-t="iterative">반복 특성</button>이라고 합니다.</p>
+    <div id="lab-idle"></div>
+    <p>두 라운드를 잇달아 쉴 수는 없습니다. 그러려면 양쪽 차분이 모두 0이어야 하는데, 그것은 같은 평문 두 개라는 뜻입니다. 그래서 라운드를 두 개 늘릴 때마다 활성 라운드가 적어도 하나 늘고, 그 확률이 한 번 더 곱해집니다. 3강에서 AES의 활성 S-box 수에 하한이 있던 것과 같은 이야기입니다.</p>
+    <div data-quiz="l5-idle"></div>
+  </section>
+
+  <section id="outer">
+    <h2>3. 특성은 암호 전체를 덮지 않아도 된다</h2>
+    <p>2강에서는 마지막 라운드 키를 추측해 한 라운드를 되돌렸습니다. 그래서 4라운드 암호에 3라운드 특성이면 충분했습니다. 이렇게 특성이 덮지 않는 라운드를 <b>바깥 라운드</b>라고 하겠습니다.</p>
+    <p>특성이 짧아지면 확률이 올라가 데이터가 줄어듭니다. 대신 바깥 라운드가 많을수록 추측할 키가 늘고, 옳은 쌍을 가려내기도 어려워집니다. 몇 라운드를 바깥에 둘지는 이 둘 사이에서 정합니다.</p>
+    <div id="lab-outer"></div>
+    <div data-quiz="l5-outer"></div>
+  </section>
+
+  <section id="data">
+    <h2>4. 라운드 수에 따른 데이터 양</h2>
+    <p>Biham과 Shamir가 발표한 DES 차분 공격의 데이터 양입니다. 공격자가 평문을 고를 수 있는 <button type="button" class="term" data-t="chosen">선택 평문 공격</button> 기준입니다. 막대 길이는 2의 지수에 비례하므로, 길이 차이가 작아 보여도 실제로는 16배에서 1,024배씩 차이 납니다.</p>
+    <div id="lab-data"></div>
+    <p>라운드가 두 개 늘 때마다 2⁴배에서 2¹⁰배까지 늘어납니다. 전체 16라운드에는 2⁴⁷개가 필요합니다. 키를 모두 시도하는 2⁵⁶번보다 작으므로 이론적으로는 DES가 깨진 것입니다. 하지만 한 키로 암호화한 선택 평문을 이만큼 모으기는 현실적으로 어렵습니다.</p>
+    <div data-quiz="l5-data"></div>
+  </section>
+
+  <section id="known">
+    <h2>5. 평문을 고를 수 없다면</h2>
+    <p>주어진 평문만 쓸 수 있으면 <button type="button" class="term" data-t="known">알려진 평문 공격</button>입니다. 이때도 평문을 많이 모으면 원하는 차분을 가진 쌍이 저절로 생깁니다. 평문이 n개면 두 개를 고르는 방법이 다음과 같기 때문입니다.</p>
+    <div class="eq"><math display="block"><mfrac><mrow><mi>n</mi><mo>(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo>)</mo></mrow><mrow><mn>2</mn></mrow></mfrac><mo>≈</mo><mfrac><mrow><msup><mi>n</mi><mn>2</mn></msup></mrow><mrow><mn>2</mn></mrow></mfrac></math></div>
+    <p>평문이 2배면 쌍은 4배입니다. 생일이 같은 두 사람이 생각보다 적은 인원에서 나오는 것과 같은 원리입니다. 16비트 블록으로 줄여서 세어 봅시다.</p>
+    <div id="lab-birthday"></div>
+    <p>DES의 블록은 64비트라서 0이 아닌 차분이 약 2⁶⁴가지입니다. 특정 차분의 쌍을 m개 얻으려면 쌍이 모두 2⁶⁴ × m개 있어야 합니다. n²/2 = 2⁶⁴ × m을 n에 대해 풀면 다음과 같습니다.</p>
+    <div class="eq"><math display="block"><mi>n</mi><mo>≈</mo><msup><mn>2</mn><mn>32</mn></msup><mo>×</mo><msqrt><mrow><mn>2</mn><mi>m</mi></mrow></msqrt></math></div>
+    <div id="lab-known"></div>
+    <p>16라운드 DES의 선택 평문 2⁴⁷개는 쌍으로 2⁴⁶개입니다. 식에 넣으면 2⁵⁵개를 조금 넘고, 발표된 값도 알려진 평문 2⁵⁵개입니다.</p>
+  </section>
+
+  <section id="design">
+    <h2>6. 설계자가 얻은 교훈</h2>
+    <p>DES의 부품을 조금만 바꿔도 필요한 데이터가 크게 줄어듭니다. 역시 Biham과 Shamir의 결과입니다.</p>
+    <div id="lab-design"></div>
+    <p>P와 E는 차분을 여러 S-box로 퍼뜨립니다. 없애면 활성 S-box가 적은 특성을 만들기 쉽습니다. S-box를 무작위로 바꿨을 때는 이유가 조금 다릅니다. <button type="button" class="term" data-t="ddt">DDT</button>를 직접 비교해 보세요.</p>
+    <div id="lab-sbox"></div>
+    <p>E가 이웃한 S-box에 비트를 겹쳐 넣기 때문에, S-box 하나만 활성이면 그 입력 차분은 04, 08, 0C 중 하나입니다. DES의 S-box는 이 세 차분을 절대로 출력 차분 0으로 보내지 않습니다. 그래서 <b>S-box 하나만 활성인 채로는 F의 출력 차분이 0이 될 수 없습니다.</b> 2절의 반복 특성을 만들려면 여러 S-box가 함께 활성이어야 하고 확률이 낮아집니다.</p>
+    <div class="note"><p>DES 설계자들은 설계할 때 이미 차분 공격을 알고 있었다고 나중에 밝혔습니다. 3강의 결론대로, 좋은 S-box와 좋은 확산이 함께 있어야 합니다.</p></div>
+  </section>
+
+  <section id="practice">
+    <h2>7. 연습 문제</h2>
+    <div data-quiz="l5-1" data-title="문제 1"></div>
+    <div data-quiz="l5-2" data-title="문제 2"></div>
+    <div data-quiz="l5-3" data-title="문제 3"></div>
+    <div data-quiz="l5-4" data-title="문제 4"></div>
+    <div id="drill"></div>
+  </section>
+</main>
+<script src="../assets/js/course.js"></script>
+<script src="../assets/js/ciphers.js"></script>
+<script src="../assets/js/site.js"></script>
+<script src="../assets/js/lesson5.js"></script>
+</body>
+</html>

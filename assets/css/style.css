@@ -308,3 +308,13 @@ math { font-size: 1.05em; font-family: 'Cambria Math', 'STIX Two Math', 'Latin M
   .spn { min-width: 0; font-size: 20px; }
   .pager { grid-template-columns: 1fr; }
 }
+
+/* 5강: 라운드를 한 칸씩 늘어놓은 띠 */
+.rounds { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+.rounds > div { display: grid; justify-items: center; padding: 6px 2px; border: 1px solid var(--line); border-radius: 3px; background: var(--sunk); font-size: 14px; line-height: 1.5; }
+.rounds small { color: var(--dim); }
+.rounds .on { background: var(--hot-soft); border-color: var(--hot); }
+.rounds .on b { color: var(--hot); }
+.rounds .out { background: var(--key-soft); border-color: var(--key); border-style: dashed; }
+.rounds .out b { color: var(--key); }
+@media (max-width: 600px) { .rounds { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

@@ -20,7 +20,11 @@ const COURSE = [
     sections: [['feistel', 'DES의 전체 구조'], ['f', '라운드 함수 F'], ['ddt', 'DES S-box의 DDT'], ['narrow', '키 후보 좁히기'], ['two', '왜 두 개가 남았을까'], ['full', '라운드 키 48비트'], ['practice', '연습 문제']],
     problems: ['l4-si', 'l4-1', 'l4-2', 'l4-3', 'l4-pair', 'l4-code'],
   },
-  { no: 5, title: '라운드를 줄인 DES 공격', goal: '2, 4, 8라운드 공격의 차이를 설명한다' },
+  {
+    no: 5, title: '라운드 수와 공격의 어려움', goal: '라운드가 늘 때 필요한 데이터가 왜 급격히 느는지 설명한다', file: '05-rounds.html',
+    sections: [['product', '확률은 라운드마다 곱해진다'], ['idle', '쉬는 라운드'], ['outer', '특성이 덮지 않는 라운드'], ['data', '라운드 수와 데이터 양'], ['known', '평문을 고를 수 없다면'], ['design', '설계자가 얻은 교훈'], ['practice', '연습 문제']],
+    problems: ['l5-mult', 'l5-idle', 'l5-outer', 'l5-data', 'l5-1', 'l5-2', 'l5-3', 'l5-4'],
+  },
   {
     no: 6, title: '부정 차분(truncated differential)', goal: '차분의 일부만 예측해 키를 거른다', file: '06-truncated.html',
     sections: [['ddt', '눈에 띄는 DDT'], ['sum', '특성 하나와 여러 길의 합'], ['spread', '차분이 퍼지는 모양'], ['terms', '용어 정리'], ['erase', '4라운드 공격: 지우기'], ['structure', '5라운드 공격과 구조'], ['practice', '연습 문제']],
@@ -68,5 +72,8 @@ const TERMS = {
   lambda: ['Λ-set', '한 바이트만 0부터 255까지 모두 지나고 나머지는 고정된 평문 256개.'],
   balanced: ['balanced(B)', '묶음의 값을 모두 XOR하면 0인 상태.'],
   quartet: ['사중쌍(quartet)', '두 평문 쌍을 함께 묶은 평문 네 개.'],
+  iterative: ['반복 특성(iterative characteristic)', '시작 차분과 끝 차분이 같아 몇 번이고 이어 붙일 수 있는 특성.'],
+  chosen: ['선택 평문 공격', '공격자가 원하는 평문을 골라 그 암호문을 얻을 수 있다고 가정하는 공격.'],
+  known: ['알려진 평문 공격', '평문을 고를 수는 없고, 주어진 평문과 암호문 쌍만 쓸 수 있다고 가정하는 공격.'],
   feistel: ['Feistel 구조', '블록을 반으로 나누고, 한쪽으로 계산한 F 값을 다른 쪽에 XOR하는 구조.'],
 };

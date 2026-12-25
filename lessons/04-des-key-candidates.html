@@ -19,7 +19,7 @@
     <div class="eq"><math display="block"><msub><mrow><mi>L</mi></mrow><mrow><mi>i</mi></mrow></msub><mo>=</mo><msub><mi>R</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><mtext>&nbsp;&nbsp;&nbsp;</mtext><msub><mrow><mi>R</mi></mrow><mrow><mi>i</mi></mrow></msub><mo>=</mo><msub><mi>L</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>⊕</mo><mi>F</mi><mo>(</mo><msub><mi>R</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mrow><mi>K</mi></mrow><mrow><mi>i</mi></mrow></msub><mo>)</mo></math></div>
     <p>SPN과 다른 점이 두 가지 있습니다.</p>
     <ul>
-      <li><b>한 라운드에 절반만 바뀝니다.</b> R은 그대로 다음 라운드의 L이 됩니다. 5강의 공격은 이 점을 이용합니다.</li>
+      <li><b>한 라운드에 절반만 바뀝니다.</b> R은 그대로 다음 라운드의 L이 됩니다. 5강에서 볼 쉬는 라운드가 여기서 나옵니다.</li>
       <li><b>F에 역함수가 없어도 복호화됩니다.</b> R을 알고 있으므로 같은 F를 다시 계산해 XOR하면 지워집니다.</li>
     </ul>
     <div id="lab-feistel"></div>
@@ -81,7 +81,7 @@
     <div id="lab-two"></div>
     <p>17 ⊕ 23 = 34라는 점을 보세요. 키 k 대신 k ⊕ 34를 쓰면 두 입력이 서로 자리만 바꿉니다.</p>
     <div class="eq"><math display="block"><msub><mrow><mi>S</mi></mrow><mrow><mi>E</mi></mrow></msub><mo>⊕</mo><mo>(</mo><mi>k</mi><mo>⊕</mo><mn>34</mn><mo>)</mo><mo>=</mo><msubsup><mi>S</mi><mi>E</mi><mo>*</mo></msubsup><mo>⊕</mo><mi>k</mi></math></div>
-    <p>출력 차분은 순서와 상관없으므로 두 키는 항상 같은 결과를 냅니다. 그래서 <b>입력 차분이 다른 관찰</b>을 써야 둘을 구별할 수 있습니다. 5강의 2라운드 공격에서 같은 일이 다시 일어납니다.</p>
+    <p>출력 차분은 순서와 상관없으므로 두 키는 항상 같은 결과를 냅니다. 그래서 <b>입력 차분이 다른 관찰</b>을 써야 둘을 구별할 수 있습니다.</p>
   </section>
 
   <section id="full">
@@ -90,7 +90,7 @@
     <p>관찰이 몇 개 필요한지 어림해 봅시다. 틀린 키가 우연히 4비트 출력 차분을 맞힐 확률은 대략 1/16입니다. 후보는 64개에서 4개, 다시 0.25개로 줄어드니 최소 두세 개가 필요합니다.</p>
     <div id="lab-full"></div>
     <p>무작위 키 400개로 실험한 결과, S-box 8개의 키가 모두 하나로 정해지는 데 평균 3.5개의 관찰이 필요했습니다. 4개 이하로 끝난 경우가 92%였습니다.</p>
-    <div class="note"><p>여기서는 <b>F의 출력 차분을 안다고 가정</b>했습니다. 실제 공격자는 암호문만 보므로 중간의 출력 차분을 모릅니다. 5강에서는 차분 특성으로 이 값을 알아냅니다.</p></div>
+    <div class="note"><p>여기서는 <b>F의 출력 차분을 안다고 가정</b>했습니다. 실제 공격자는 암호문만 보므로 중간의 출력 차분을 모릅니다. 대신 차분 특성으로 이 값을 확률적으로 예측합니다. 그 확률이 라운드 수에 따라 어떻게 달라지는지는 5강에서 봅니다.</p></div>
   </section>
 
   <section id="practice">

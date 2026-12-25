@@ -86,7 +86,7 @@ const Site = (() => {
         }
         return item;
       })),
-      el('p', { class: 'side-note' }, '회색 강의는 아직 내용이 없습니다.'));
+      COURSE.every((l) => l.file) ? null : el('p', { class: 'side-note' }, '회색 강의는 아직 내용이 없습니다.'));
     $('main').before(side);
     // 지금 읽는 절 표시
     const mark = () => {
