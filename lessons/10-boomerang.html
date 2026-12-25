@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10강. 부메랑 공격과 렉탱글 공격 | 암호 분석 공부</title>
+<script src="../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-lesson="10">
+<main>
+  <h1>10강. 부메랑 공격과 렉탱글 공격</h1>
+  <div class="meta"><span>푼 문제</span></div>
+  <p class="lead">라운드가 늘수록 긴 차분의 확률은 빠르게 작아집니다. 부메랑 공격은 <b>암호를 반으로 나눠 짧고 확률 높은 차분 두 개를 이어 붙입니다.</b> 렉탱글 공격은 같은 생각을 선택 평문만으로 해냅니다.</p>
+
+  <section id="split">
+    <h2>1. 무엇을 가정하나</h2>
+    <p>암호를 앞부분 E0과 뒷부분 E1로 나눕니다.</p>
+    <ul>
+      <li>E0에는 확률 p인 차분 α → β가 있습니다.</li>
+      <li>E1에는 확률 q인 차분 γ → δ가 있습니다.</li>
+      <li>β와 γ는 서로 아무 관계가 없어도 됩니다.</li>
+    </ul>
+    <p>일반 차분 공격이라면 β = γ인 긴 차분 하나가 필요했습니다. 부메랑은 그 조건을 풀어 줍니다. 대신 공격자가 평문을 골라 암호화한 뒤 다시 암호문을 골라 복호화할 수 있어야 합니다. 이것을 <b>적응적 선택 평문·암호문 공격</b>이라고 합니다.</p>
+  </section>
+
+  <section id="return">
+    <h2>2. 부메랑이 돌아오는 이유</h2>
+    <p>1강의 4라운드 SPN을 앞 2라운드(E0)와 뒤 2라운드(E1)로 나눠, 실제 값으로 한 단계씩 따라갑니다. α = 0B00, δ = 0060입니다.</p>
+    <div id="lab-boomerang"></div>
+    <ol>
+      <li>차분이 α인 평문 P1, P2를 암호화합니다. 확률 p로 E0 뒤의 차분이 β입니다.</li>
+      <li>암호문에 δ를 XOR해 C3 = C1 ⊕ δ, C4 = C2 ⊕ δ를 만듭니다.</li>
+      <li>C3, C4를 복호화합니다. E1을 거꾸로 지나면서 두 쌍 (C1, C3)과 (C2, C4)가 각각 확률 q로 γ가 됩니다.</li>
+      <li>그러면 가운데에서 X3 ⊕ X4 = β가 저절로 성립합니다. X는 E0과 E1 사이의 값입니다.</li>
+      <li>β는 E0을 거꾸로 지나 확률 p로 α가 됩니다. 두 번째 평문 쌍도 차분 α를 갖고 돌아옵니다.</li>
+    </ol>
+    <div class="eq"><math display="block"><msub><mrow><mi>X</mi></mrow><mrow><mn>3</mn></mrow></msub><mo>⊕</mo><msub><mrow><mi>X</mi></mrow><mrow><mn>4</mn></mrow></msub><mo>=</mo><mo>(</mo><msub><mrow><mi>X</mi></mrow><mrow><mn>3</mn></mrow></msub><mo>⊕</mo><msub><mrow><mi>X</mi></mrow><mrow><mn>1</mn></mrow></msub><mo>)</mo><mo>⊕</mo><mo>(</mo><msub><mrow><mi>X</mi></mrow><mrow><mn>1</mn></mrow></msub><mo>⊕</mo><msub><mrow><mi>X</mi></mrow><mrow><mn>2</mn></mrow></msub><mo>)</mo><mo>⊕</mo><mo>(</mo><msub><mrow><mi>X</mi></mrow><mrow><mn>2</mn></mrow></msub><mo>⊕</mo><msub><mrow><mi>X</mi></mrow><mrow><mn>4</mn></mrow></msub><mo>)</mo><mo>=</mo><mtext>γ</mtext><mo>⊕</mo><mtext>β</mtext><mo>⊕</mo><mtext>γ</mtext><mo>=</mo><mtext>β</mtext></math></div>
+    <p>네 사건이 <button type="button" class="term" data-t="indep">독립</button>이라고 보면 부메랑이 돌아올 확률은 p · q · q · p = (pq)²입니다. 무작위 치환에서 P3 ⊕ P4 = α일 확률은 2⁻ⁿ입니다. 그래서 (pq)² &gt; 2⁻ⁿ, 즉 <b>pq &gt; 2<sup>−n/2</sup></b>이면 구별할 수 있습니다.</p>
+    <div data-quiz="l10-path"></div>
+  </section>
+
+  <section id="cost">
+    <h2>3. 공격 절차와 데이터</h2>
+    <ol>
+      <li>차분이 α인 평문 쌍을 N = 2 · (pq)⁻²개 모읍니다.</li>
+      <li>암호화하고, 암호문마다 δ를 XOR합니다.</li>
+      <li>복호화합니다.</li>
+      <li>P3 ⊕ P4 = α인 쌍이 하나라도 있으면 E라고 판단합니다.</li>
+    </ol>
+    <p>E라면 <button type="button" class="term" data-t="expect">기댓값</button>은 N × (pq)² = 2개입니다. 무작위 치환이라면 기댓값은 N × 2⁻ⁿ이고, pq &gt; 2<sup>−n/2</sup>이면 2보다 작습니다. 성공 확률을 정확히 구할 때는 <b>이항분포</b>를 씁니다. 확률 s인 시행을 N번 독립으로 해서 k번 성공할 확률입니다.</p>
+    <div class="eq"><math display="block"><mtext>Pr[k번 성공]</mtext><mo>=</mo><mo>(</mo><mtable><mtr><mtd><mi>N</mi></mtd></mtr><mtr><mtd><mi>k</mi></mtd></mtr></mtable><mo>)</mo><msup><mrow><mi>s</mi></mrow><mrow><mi>k</mi></mrow></msup><msup><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mi>s</mi><mo>)</mo></mrow><mrow><mi>N</mi><mo>−</mo><mi>k</mi></mrow></msup></math></div>
+    <p>중간 차분은 무엇이든 두 쌍에서 같기만 하면 됩니다. 그래서 특성 하나 대신 모든 β와 모든 γ를 더할 수 있습니다. p와 q 대신 다음 값을 씁니다.</p>
+    <div class="eq"><math display="block"><mtext>p̂</mtext><mo>=</mo><msqrt><mrow><munder><mo>∑</mo><mi>β</mi></munder><msup><mi>Pr</mi><mn>2</mn></msup><mo>[</mo><mi>α</mi><mo>→</mo><mi>β</mi><mo>]</mo></mrow></msqrt><mo>,</mo><mtext>&nbsp;&nbsp;&nbsp;</mtext><mtext>q̂</mtext><mo>=</mo><msqrt><mrow><munder><mo>∑</mo><mi>γ</mi></munder><msup><mi>Pr</mi><mn>2</mn></msup><mo>[</mo><mi>γ</mi><mo>→</mo><mi>δ</mi><mo>]</mo></mrow></msqrt></math></div>
+  </section>
+
+  <section id="amplified">
+    <h2>4. 증폭 부메랑</h2>
+    <p>복호화를 쓸 수 없으면, 차분 α인 평문 쌍을 아주 많이 암호화해 두고 우연을 기다립니다. 두 쌍 (X1, X2)와 (X3, X4)가 모두 β로 간 뒤, X1 ⊕ X3 = γ가 우연히 성립해야 합니다.</p>
+    <ul>
+      <li>우연히 맞을 확률은 짝짓는 방법 두 가지에 각각 2⁻ⁿ이라 2<sup>1−n</sup>입니다.</li>
+      <li>쌍이 m개면 β로 간 쌍이 mp개, 그중 두 개를 고르는 방법이 약 (mp)²/2가지입니다.</li>
+      <li>그래서 옳은 <button type="button" class="term" data-t="quartet">사중쌍</button>은 약 (mp)²/2 × 2<sup>1−n</sup> × q² = m² · 2⁻ⁿ · (pq)²개입니다.</li>
+      <li>무작위 치환에서는 약 m² · 2<sup>−2n</sup>개입니다.</li>
+    </ul>
+    <p>조건은 여전히 pq &gt; 2<sup>−n/2</sup>이지만, 가운데서 우연을 기다리는 만큼 필요한 쌍이 훨씬 많습니다. 옳은 사중쌍이 몇 개 나오려면 m이 약 2<sup>n/2</sup> / (pq)여야 합니다.</p>
+    <div id="lab-cost"></div>
+  </section>
+
+  <section id="rectangle">
+    <h2>5. 렉탱글 공격</h2>
+    <p>증폭 부메랑을 두 가지 면에서 넓힙니다.</p>
+    <ul>
+      <li>특정한 β, γ만 보지 않고 <b>가능한 모든 β′, γ′을 더합니다.</b> 그래서 (pq)² 자리에 (p̂q̂)²가 들어갑니다.</li>
+      <li>두 쌍의 중간 차분이 서로 달라도 되는 경우까지 셉니다. 정확히 계산하기는 어렵지만, 결국 평문 차분 α와 암호문 차분 δ를 갖는 모든 사중쌍을 센다는 뜻입니다.</li>
+    </ul>
+    <p>키 복구는 이제까지와 같은 틀입니다. 뒤에 라운드 Eᶠ를 붙이고 그 키를 추측해 되돌린 뒤, δ를 만족하는 사중쌍을 셉니다. 필요한 평문 쌍은 N = 2 · 2<sup>n/2</sup> · (p̂q̂)⁻¹개입니다. 올바른 키에서는 평균 4개, 틀린 키에서는 그보다 훨씬 적게 나오므로 2개 이상이면 정답으로 봅니다.</p>
+    <div id="lab-rectangle"></div>
+    <p><b>Serpent 예.</b> 블록 128비트인 Serpent의 10라운드를 공격합니다. 0라운드는 <button type="button" class="term" data-t="structure">구조</button>로 처리하고, 1–4라운드가 E0(기본 특성 확률 2⁻²⁹), 5–8라운드가 E1(2⁻⁴⁷), 9라운드에서 키를 추측합니다. <a href="06-truncated.html#structure">6강의 구조</a>와 <a href="02-key-recovery.html#peel">2강의 마지막 라운드 키 추측</a>이 한 공격 안에서 다시 나옵니다.</p>
+  </section>
+
+  <section id="experiment">
+    <h2>6. 1강의 SPN으로 해 본 실험</h2>
+    <p>라운드 키를 무작위로 고르고 부메랑을 4만 번 던집니다. 예상값은 p̂²q̂²입니다.</p>
+    <div id="lab-rate"></div>
+    <p>α, δ를 바꾸면 실제 비율이 예상과 4배 넘게 다른 경우도 있습니다. E0과 E1이 맞닿는 곳에서 두 차분이 독립이 아니기 때문입니다. 부메랑 공격 연구에서 많이 다루는 문제입니다.</p>
+  </section>
+
+  <section id="practice">
+    <h2>7. 연습 문제</h2>
+    <div data-quiz="l10-1" data-title="문제 1"></div>
+    <div data-quiz="l10-2" data-title="문제 2"></div>
+    <div data-quiz="l10-3" data-title="문제 3"></div>
+    <div data-quiz="l10-random" data-title="문제 4"></div>
+    <div data-quiz="l10-4" data-title="도전 문제"></div>
+    <div id="drill"></div>
+    <h3>코드로 구현하기</h3>
+    <p>lesson10_practice.py에서 부메랑 한 번 던지기, 돌아온 비율 재기, 렉탱글 사중쌍 세기를 채워 보세요. TODO 2를 채우면 TODO 1이 필요하다는 오류가 이어서 나옵니다.</p>
+    <ul class="files"><li><a href="../code/lesson10_practice.py" download>lesson10_practice.py</a> (빈칸)</li><li><a href="../code/lesson10_solution.py" download>lesson10_solution.py</a> (풀이)</li></ul>
+    <div data-quiz="l10-code" data-title="실행 결과"></div>
+  </section>
+</main>
+<script src="../assets/js/course.js"></script>
+<script src="../assets/js/ciphers.js"></script>
+<script src="../assets/js/site.js"></script>
+<script src="../assets/js/lesson10.js"></script>
+</body>
+</html>

@@ -104,7 +104,7 @@
       msg.textContent = DES_DDT[0][o[0] ^ o[1]][o[2]] ? '' : `S1에서 ${h2(o[0] ^ o[1])} → ${hex(o[2])}는 나오지 않는 조합입니다.`;
       if (!msg.textContent) { obs.push(o); draw(); }
     } }, '관찰 추가')), msg, list, grid, sum, el('div', { class: 'row' },
-      el('button', { type: 'button', class: 'ghost', onclick: () => { obs = [A, B]; msg.textContent = ''; draw(); } }, '슬라이드의 두 관찰'),
+      el('button', { type: 'button', class: 'ghost', onclick: () => { obs = [A, B]; msg.textContent = ''; draw(); } }, '본문의 두 관찰'),
       el('button', { type: 'button', class: 'ghost', onclick: () => { obs = [A]; msg.textContent = ''; draw(); } }, '처음부터')));
     draw();
   }

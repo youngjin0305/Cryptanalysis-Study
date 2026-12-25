@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8강. 인테그럴 공격 | 암호 분석 공부</title>
+<script src="../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-lesson="8">
+<main>
+  <h1>8강. 인테그럴 공격</h1>
+  <div class="meta"><span>푼 문제</span></div>
+  <p class="lead">차분 분석은 텍스트 두 개를 비교합니다. 인테그럴 공격은 <b>텍스트 256개를 한 묶음으로 보고 그 XOR 합을 따라갑니다.</b> AES의 전신인 암호 Square에 처음 쓰여서 Square 공격이라고도 부릅니다.</p>
+
+  <section id="sets">
+    <h2>1. Λ-set과 세 가지 바이트</h2>
+    <p><button type="button" class="term" data-t="lambda">Λ-set</button>은 한 바이트만 0부터 255까지 모두 지나고 나머지 15바이트는 고정된 평문 256개입니다. 바이트 자리마다 256개의 값을 보고 세 가지로 나눕니다.</p>
+<div class="scroll"><table>
+  <tr><th>기호</th><th>뜻</th></tr>
+  <tr><td><b>C</b> (constant)</td><td>256개가 모두 같은 값</td></tr>
+  <tr><td><b>A</b> (active)</td><td>256개가 모두 다른 값, 즉 0~255가 한 번씩</td></tr>
+  <tr><td><b>B</b> (balanced)</td><td>256개를 모두 XOR하면 0</td></tr>
+</table></div>
+    <p>A 바이트는 항상 B이기도 합니다. 0부터 255까지 쓰면 각 비트 자리에서 1인 값이 정확히 128개, 즉 짝수 개라서 모두 XOR하면 0입니다. 아래에서는 4비트 값 16개로 줄여 확인합니다.</p>
+    <div id="lab-class"></div>
+    <div data-quiz="l8-1" data-title="문제 1"></div>
+  </section>
+
+  <section id="steps">
+    <h2>2. AES의 각 단계가 Λ-set을 바꾸는 방법</h2>
+<div class="scroll"><table>
+  <tr><th>단계</th><th>C</th><th>A</th><th>B</th></tr>
+  <tr><td>SubBytes</td><td>C</td><td>A</td><td>알 수 없음</td></tr>
+  <tr><td>ShiftRows</td><td>자리만 바뀐다</td><td>자리만 바뀐다</td><td>자리만 바뀐다</td></tr>
+  <tr><td>AddRoundKey</td><td>C</td><td>A</td><td>B</td></tr>
+</table></div>
+    <p>SubBytes는 바이트마다 일대일 대응이라 서로 다른 값 256개는 여전히 서로 다릅니다. B는 “합이 0”이라는 성질만 있어서 S-box를 지나면 깨질 수 있습니다.</p>
+    <p>MixColumns는 한 열의 4바이트를 함께 봐야 합니다.</p>
+    <ul>
+      <li><b>CCCC는 CCCC가 됩니다.</b> 입력이 같으면 출력도 같습니다.</li>
+      <li><b>A 하나와 C 셋은 AAAA가 됩니다.</b> 출력의 각 바이트는 (상수) ⊕ (0이 아닌 수) × (A 바이트)이고, 0이 아닌 수를 곱하는 것은 일대일 대응입니다.</li>
+      <li><b>AAAA나 BBBB는 BBBB가 됩니다.</b> MixColumns는 선형이라 합을 먼저 구해도 됩니다. 입력의 합이 0이므로 출력의 합도 0입니다.</li>
+    </ul>
+    <div class="eq"><math display="block"><mi>M</mi><mo>(</mo><msub><mrow><mi>X</mi></mrow><mrow><mn>1</mn></mrow></msub><mo>)</mo><mo>⊕</mo><mi>M</mi><mo>(</mo><msub><mrow><mi>X</mi></mrow><mrow><mn>2</mn></mrow></msub><mo>)</mo><mo>⊕</mo><mtext>⋯</mtext><mo>=</mo><mi>M</mi><mo>(</mo><msub><mrow><mi>X</mi></mrow><mrow><mn>1</mn></mrow></msub><mo>⊕</mo><msub><mrow><mi>X</mi></mrow><mrow><mn>2</mn></mrow></msub><mo>⊕</mo><mtext>⋯</mtext><mo>)</mo><mo>=</mo><mi>M</mi><mo>(</mo><mn>0</mn><mo>)</mo><mo>=</mo><mn>0</mn></math></div>
+    <div data-quiz="l8-mix"></div>
+  </section>
+
+  <section id="three">
+    <h2>3. 3라운드 구별기</h2>
+    <p>아래 도구는 실제로 평문 256개를 AES에 넣고 단계마다 바이트를 분류합니다. 칸을 누르면 서로 다른 값의 수와 XOR 합이 나옵니다.</p>
+    <div id="lab-lambda"></div>
+    <ol>
+      <li><b>1라운드</b>: A 하나가 MixColumns를 지나 한 열 전체가 A가 됩니다.</li>
+      <li><b>2라운드</b>: ShiftRows가 그 열을 네 열에 하나씩 나누고, MixColumns가 각 열을 AAAA로 만듭니다. 16바이트 모두 A입니다.</li>
+      <li><b>3라운드</b>: SubBytes와 ShiftRows 뒤에도 모두 A이고, MixColumns를 지나면 모두 B입니다.</li>
+    </ol>
+    <p>그래서 3라운드 AES의 암호문 256개를 XOR하면 16바이트 모두 0입니다. 확률 1이고 키와 상관없습니다. 무작위 치환이라면 그럴 확률은 2⁻¹²⁸입니다. 3라운드의 MixColumns를 빼도 모든 바이트가 A이므로 결과는 같습니다.</p>
+  </section>
+
+  <section id="four">
+    <h2>4. 4라운드 키 복구</h2>
+    <p>3라운드 <button type="button" class="term" data-t="distinguisher">구별기</button> 뒤에 한 라운드를 더 붙이고, 2강처럼 마지막 라운드 키를 추측해 한 라운드를 되돌립니다. 마지막 MixColumns는 없습니다.</p>
+    <ol>
+      <li>Λ-set 하나를 암호화합니다.</li>
+      <li>마지막 라운드 키의 한 바이트 k를 추측합니다.</li>
+      <li>암호문 256개의 그 바이트에 k를 XOR하고 S-box를 거꾸로 통과시킵니다. 3라운드 출력의 한 바이트가 됩니다.</li>
+      <li>256개의 XOR 합이 0이 아니면 k는 틀렸습니다.</li>
+    </ol>
+    <p>올바른 k는 항상 통과합니다. 틀린 k는 합이 우연히 0이 될 확률 2⁻⁸로 통과합니다. 6강처럼 <b>지우기</b>입니다.</p>
+    <div id="lab-key"></div>
+    <p>Λ-set 하나면 틀린 후보 255개 중 평균 1개 정도가 남습니다. 두 개면 255 × 2⁻¹⁶ ≈ 0.004개라 거의 확실히 정답만 남습니다.</p>
+  </section>
+
+  <section id="five">
+    <h2>5. 5라운드 키 복구</h2>
+    <p>이번에는 두 라운드를 되돌려야 합니다. 3라운드 출력의 한 바이트를 구하려면 다음 키를 알아야 합니다.</p>
+    <ul>
+      <li>5라운드 키 4바이트: ShiftRows로 흩어진 한 열, 2³²가지</li>
+      <li>4라운드 키 1바이트: MixColumns와 순서를 바꾼 키의 한 바이트, 2⁸가지</li>
+    </ul>
+    <p>모두 40비트, 2⁴⁰가지입니다. 틀린 후보 하나가 Λ-set 하나를 통과할 확률은 2⁻⁸이므로, Λ-set이 m개면 남는 틀린 후보의 기댓값은 다음과 같습니다.</p>
+    <div class="eq"><math display="block"><msup><mrow><mn>2</mn></mrow><mrow><mn>40</mn></mrow></msup><mo>×</mo><msup><mrow><mn>2</mn></mrow><mrow><mtext>-8m</mtext></mrow></msup></math></div>
+    <p>m = 5이면 정확히 1입니다. 1보다 작으려면 m = 6이 필요합니다.</p>
+  </section>
+
+  <section id="general">
+    <h2>6. 일반화</h2>
+    <p>암호를 앞부분 E⁰와 뒷부분 Eᶠ로 나눕니다.</p>
+    <ul>
+      <li>E⁰: 어떤 비트들이 모든 값을 한 번씩 지나는 입력 집합(saturated set)을 넣으면, 출력의 t비트가 <button type="button" class="term" data-t="balanced">balanced</button>입니다.</li>
+      <li>Eᶠ: 키를 추측해 되돌립니다.</li>
+    </ul>
+    <p>틀린 키는 집합 하나마다 2⁻ᵗ의 확률로 통과합니다. 남는 틀린 키의 기댓값이 1보다 작아질 만큼 집합을 모읍니다. 2강, 6강, 이 강의의 공격이 모두 같은 틀입니다.</p>
+    <div id="lab-count"></div>
+    <div data-quiz="l8-general"></div>
+  </section>
+
+  <section id="practice">
+    <h2>7. 연습 문제</h2>
+    <div data-quiz="l8-2" data-title="문제 2"></div>
+    <div data-quiz="l8-3" data-title="문제 3"></div>
+    <div data-quiz="l8-4" data-title="도전 문제"></div>
+    <div id="drill"></div>
+    <h3>코드로 구현하기</h3>
+    <p>lesson8_practice.py에서 XOR 합 계산, 키 바이트 지우기, 마지막 라운드 키 16바이트 복구를 채워 보세요. aes.py가 같은 폴더에 있어야 합니다.</p>
+    <ul class="files"><li><a href="../code/lesson8_practice.py" download>lesson8_practice.py</a> (빈칸)</li><li><a href="../code/aes.py" download>aes.py</a> (함께 필요)</li><li><a href="../code/lesson8_solution.py" download>lesson8_solution.py</a> (풀이)</li></ul>
+    <div data-quiz="l8-code" data-title="실행 결과"></div>
+  </section>
+</main>
+<script src="../assets/js/course.js"></script>
+<script src="../assets/js/ciphers.js"></script>
+<script src="../assets/js/site.js"></script>
+<script src="../assets/js/lesson8.js"></script>
+</body>
+</html>

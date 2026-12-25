@@ -1,4 +1,4 @@
-"""4강 풀이: 입출력 차분으로 DES S-box의 키 후보 좁히기 (강의자료 1번 PDF, p.54-94)
+"""4강 풀이: 입출력 차분으로 DES S-box의 키 후보 좁히기
 
 실행: python3 lesson4_solution.py
 des.py를 같은 폴더에 두어야 한다.
@@ -37,10 +37,10 @@ def show(values):
 
 def main():
     table = ddt(1)
-    print("[1] S1의 DDT에서 입력 차분 34인 행 (p.89)")
+    print("[1] S1의 DDT에서 입력 차분 34인 행")
     print("   ", {f"{dy:X}": n for dy, n in enumerate(table[0x34]) if n})
 
-    print("[2] 두 관찰로 S1의 키 좁히기 (p.91-94)")
+    print("[2] 두 관찰로 S1의 키 좁히기")
     first = key_candidates(1, 0x01, 0x35, 0xD)
     second = key_candidates(1, 0x21, 0x15, 0x3)
     print("    입력 01, 35 / 출력 차분 D:", show(first))

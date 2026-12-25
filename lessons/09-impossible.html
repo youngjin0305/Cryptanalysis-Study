@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9강. 불가능 차분 | 암호 분석 공부</title>
+<script src="../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-lesson="9">
+<main>
+  <h1>9강. 불가능 차분</h1>
+  <div class="meta"><span>푼 문제</span></div>
+  <p class="lead">지금까지는 자주 일어나는 차분을 썼습니다. 불가능 차분은 반대로 <b>절대 일어날 수 없는 차분</b>을 씁니다. 어떤 키로 계산했더니 그 차분이 나왔다면, 그 키는 틀렸습니다.</p>
+
+  <section id="idea">
+    <h2>1. 기본 생각</h2>
+    <p>확률이 0인 차분 α → δ가 있다고 합시다. 공격은 2강의 틀을 뒤집습니다.</p>
+<div class="scroll"><table>
+  <tr><th>&nbsp;</th><th>차분 공격</th><th>불가능 차분 공격</th></tr>
+  <tr><td>쓰는 차분</td><td>확률이 높은 차분</td><td>확률이 0인 차분</td></tr>
+  <tr><td>키를 다루는 법</td><td>맞는 키가 표를 많이 받는다</td><td>틀린 키를 지운다</td></tr>
+  <tr><td>올바른 키</td><td>가장 많이 나오길 기대한다</td><td>절대 지워지지 않는다</td></tr>
+</table></div>
+    <p>올바른 키로 되돌린 값은 실제 내부 상태이고, 실제로는 확률 0인 사건이 일어날 수 없습니다. 틀린 키로 되돌린 값은 무작위처럼 보이므로 가끔 그 사건이 일어납니다. 6강과 8강의 지우기와 같은 논리입니다.</p>
+  </section>
+
+  <section id="miss">
+    <h2>2. 가운데서 어긋나기</h2>
+    <p>확률 0인 차분은 보통 Miss-in-the-Middle로 만듭니다. 암호를 앞부분 E⁰과 뒷부분 E¹로 나눕니다. 키 복구에 쓰는 라운드 Eᶠ는 그 뒤에 붙입니다.</p>
+    <ol>
+      <li>앞에서: E⁰에서 α는 확률 1로 β가 됩니다.</li>
+      <li>뒤에서: E¹을 거꾸로 돌리면 δ는 확률 1로 γ가 됩니다.</li>
+      <li>β와 γ가 동시에 참일 수 없으면 α → δ의 확률은 0입니다.</li>
+    </ol>
+    <p>확률 1인 <button type="button" class="term" data-t="truncated">부정 차분</button> 두 개를 이어 붙이는 것이므로, 6강과 7강에서 본 확률 1 부정 차분이 그대로 재료가 됩니다.</p>
+    <h3>Feistel 예</h3>
+    <p>F가 일대일 대응인 <button type="button" class="term" data-t="feistel">Feistel 구조</button>에서는 5라운드 차분 (α, 0) → (α, 0)이 항상 불가능합니다. 마지막 라운드 뒤에는 좌우를 바꾸지 않습니다.</p>
+    <ul>
+      <li>앞에서 두 라운드를 가면 (α, 0) → (0, α) → (α, F의 출력 차분)입니다. F가 일대일이라 이 차분은 0이 아니고, 3라운드 F의 입력 차분이 됩니다.</li>
+      <li>뒤에서 두 라운드를 되돌리면 3라운드 F의 출력 차분은 α ⊕ α = 0이어야 합니다.</li>
+      <li>F가 일대일이면 입력이 다른데 출력이 같을 수 없습니다.</li>
+    </ul>
+    <div id="lab-feistel"></div>
+    <p>이것으로 6라운드를 공격합니다. 마지막 라운드 키를 추측해 한 라운드를 되돌렸을 때 (α, 0)이 보이면 그 키는 틀렸습니다.</p>
+  </section>
+
+  <section id="count">
+    <h2>3. 틀린 키는 몇 개 남나</h2>
+    <p>틀린 키 하나가 쌍 하나에서 지워질 확률을 p라고 합시다. 살아남을 확률은 1 − p이고, 쌍이 T개면 모두 통과해야 하므로 곱합니다.</p>
+    <div class="eq"><math display="block"><mtext>남는 틀린 키의 기댓값</mtext><mo>=</mo><mo>(</mo><msub><mrow><mi>N</mi></mrow><mrow><mi>S</mi></mrow></msub><mo>−</mo><mn>1</mn><mo>)</mo><msup><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo>)</mo></mrow><mi>T</mi></msup><mo>≈</mo><msub><mrow><mi>N</mi></mrow><mrow><mi>S</mi></mrow></msub><mo>·</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>p</mi><mi>T</mi></mrow></msup></math></div>
+    <p>N<sub>S</sub>는 후보 키의 수입니다. 이 값이 1보다 작아지도록 T를 정합니다. 대략 T ≈ ln N<sub>S</sub> / p가 필요합니다. 여기서 e는 약 2.718인 상수이고, ln은 e를 밑으로 하는 로그입니다.</p>
+    <p>p는 다음과 같이 구합니다. 틀린 키로 되돌린 n비트 차분이 무작위라면, 금지된 차분 집합 δ에 들어갈 확률은 |δ| / 2ⁿ입니다.</p>
+    <div id="lab-count"></div>
+  </section>
+
+  <section id="mini">
+    <h2>4. Mini-AES</h2>
+    <p>교육용으로 만든 16비트 AES입니다. 상태는 2 × 2 니블 행렬이고, <button type="button" class="term" data-t="nibble">니블</button> 네 개를 c0, c1, c2, c3으로 열 순서대로 적습니다. 첫 열이 c0, c1이고 둘째 열이 c2, c3입니다.</p>
+    <ul>
+      <li><b>NibbleSub</b>: 4비트 S-box. 1강 예제의 S-box와 똑같습니다.</li>
+      <li><b>ShiftRow</b>: 두 번째 행의 두 니블(c1, c3)을 바꿉니다.</li>
+      <li><b>MixColumn</b>: 열마다 [[3, 2], [2, 3]]을 곱합니다. 입력 니블 하나만 활성이면 출력 두 니블이 모두 활성입니다.</li>
+      <li><b>KeyAddition</b>: 라운드 키를 XOR합니다.</li>
+    </ul>
+    <p>원래는 2라운드지만, 불가능 차분을 만들려고 4라운드, 5라운드로 늘립니다. 마지막 라운드에는 MixColumn이 없습니다.</p>
+  </section>
+
+  <section id="four">
+    <h2>5. Mini-AES의 4라운드 불가능 차분</h2>
+    <p>니블 하나만 다른 평문 쌍의 암호문 차분은 대각선(c0, c3)에만 있을 수 없습니다. 앞에서 두 라운드, 뒤에서 두 라운드를 따라가면 가운데서 어긋납니다.</p>
+    <div id="lab-miss"></div>
+    <ol>
+      <li><b>앞에서 2라운드</b>: 입력 니블 하나가 MixColumn으로 열 하나가 되고, ShiftRow가 그 열을 두 열에 나누면 다음 MixColumn이 네 니블을 모두 활성으로 만듭니다.</li>
+      <li><b>뒤에서 2라운드</b>: 출력의 차분이 대각선에만 있으면, 거꾸로 돌렸을 때 2라운드 뒤에는 c1, c2의 차분이 0이어야 합니다.</li>
+      <li>두 조건은 동시에 참일 수 없습니다.</li>
+    </ol>
+    <p>출력 차분이 반대각선(c1, c2)에만 있는 경우도 같은 이유로 불가능합니다. 16비트 암호라서 모든 쌍을 넣어 볼 수 있습니다.</p>
+    <div id="lab-exhaust"></div>
+  </section>
+
+  <section id="five">
+    <h2>6. Mini-AES 5라운드 공격</h2>
+    <p>불가능 차분 앞에 한 라운드를 붙이고 첫 키 K<sub>0</sub>의 두 니블을 추측합니다.</p>
+    <ol>
+      <li><b>자료 모으기</b>: c0과 c3만 다른 평문 쌍 2¹³개를 암호화합니다.</li>
+      <li><b>거르기</b>: 암호문 차분이 대각선이나 반대각선에만 있는 쌍만 남깁니다.</li>
+      <li><b>추측</b>: K<sub>0</sub>의 c0, c3 니블 2⁸가지를 모두 시험합니다.</li>
+      <li><b>검사</b>: 추측한 키로 1라운드를 계산했더니 첫 열에 활성 니블이 정확히 하나라면, 그 쌍은 불가능 차분을 따랐다는 뜻입니다. 그 키를 지웁니다. 틀린 키에서 이런 일이 생길 확률은 약 2 × 2⁻⁴ = 2⁻³입니다.</li>
+    </ol>
+    <div data-quiz="l9-filter"></div>
+    <div id="lab-attack"></div>
+    <p>걸러진 쌍이 64개면 남는 틀린 키는 2⁸ × (1 − 2⁻³)⁶⁴ ≈ 0.05개입니다.</p>
+    <div data-quiz="l9-data"></div>
+  </section>
+
+  <section id="aes">
+    <h2>7. AES 5라운드 공격</h2>
+    <p>AES에도 같은 구조의 4라운드 불가능 차분이 있습니다. 평문의 한 바이트만 다르면, 마지막 MixColumns가 없는 4라운드 암호문은 어느 반대각선에서도 4바이트가 모두 같을 수 없습니다. 앞에서 2라운드면 16바이트가 모두 활성이고, 뒤에서 2라운드를 되돌리면 대각선 하나가 0이어야 하기 때문입니다. <a href="07-aes-truncated.html#practice">7강 도전 문제</a>와 같은 계산입니다.</p>
+    <ul>
+      <li><b>구별기</b>: 무작위 치환에서는 이 사건이 4 × 2⁻³² = 2⁻³⁰의 확률로 일어나므로, 약 2³⁰쌍이면 구별합니다.</li>
+      <li><b>5라운드 공격</b>: 첫 라운드 키의 대각선 하나(32비트)를 추측합니다. 한 바이트만 다른 중간 값 두 개를 정하고, 추측한 키로 1라운드를 거꾸로 돌려 평문을 만듭니다. 암호문이 어느 반대각선에서 같으면 그 키는 틀렸습니다.</li>
+    </ul>
+  </section>
+
+  <section id="practice">
+    <h2>8. 연습 문제</h2>
+    <div data-quiz="l9-1" data-title="문제 1"></div>
+    <div data-quiz="l9-2" data-title="문제 2"></div>
+    <div data-quiz="l9-3" data-title="문제 3"></div>
+    <div data-quiz="l9-4" data-title="도전 문제"></div>
+    <div id="drill"></div>
+    <h3>코드로 구현하기</h3>
+    <p>lesson9_practice.py에서 암호문 거르기, 불가능 차분에 들어가는지 검사하기, 키 지우기를 채워 보세요. 라운드 키는 키 스케줄 대신 무작위로 고릅니다.</p>
+    <ul class="files"><li><a href="../code/lesson9_practice.py" download>lesson9_practice.py</a> (빈칸)</li><li><a href="../code/lesson9_solution.py" download>lesson9_solution.py</a> (풀이)</li></ul>
+    <div data-quiz="l9-code" data-title="실행 결과"></div>
+  </section>
+</main>
+<script src="../assets/js/course.js"></script>
+<script src="../assets/js/ciphers.js"></script>
+<script src="../assets/js/site.js"></script>
+<script src="../assets/js/lesson9.js"></script>
+</body>
+</html>

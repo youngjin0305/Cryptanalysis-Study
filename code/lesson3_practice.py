@@ -1,4 +1,4 @@
-"""3강 실습: AES의 분기수와 최소 활성 S-box 개수 (강의자료 1번 PDF, p.49-53)
+"""3강 실습: AES의 분기수와 최소 활성 S-box 개수
 
 TODO를 채운 뒤 실행: python3 lesson3_practice.py
 풀이는 lesson3_solution.py에 있다.

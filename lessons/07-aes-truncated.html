@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7강. AES의 부정 차분 | 암호 분석 공부</title>
+<script src="../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-lesson="7">
+<main>
+  <h1>7강. AES의 부정 차분</h1>
+  <div class="meta"><span>푼 문제</span></div>
+  <p class="lead">AES에서는 바이트마다 차분이 0인지 아닌지만 따라가는 <button type="button" class="term" data-t="truncated">부정 차분</button>이 잘 맞습니다. 3강에서 활성 S-box를 센 것과 같은 그림입니다. 이번 목표는 키를 찾는 것이 아니라 <b>AES인지 무작위 치환인지 구별하는 것</b>입니다.</p>
+
+  <section id="diagonal">
+    <h2>1. 대각선과 반대각선</h2>
+    <p>AES의 상태는 4 × 4 바이트 행렬입니다. 자리를 (행, 열)로 적고 0부터 셉니다. 열 번호는 4로 나눈 나머지입니다.</p>
+    <ul>
+      <li><b>i번째 대각선</b>: (0, i), (1, i+1), (2, i+2), (3, i+3)</li>
+      <li><b>i번째 반대각선</b>: (0, i), (1, i−1), (2, i−2), (3, i−3)</li>
+    </ul>
+    <p>첫 번째 대각선은 i = 0입니다. 이 두 모양이 중요한 이유는 ShiftRows 때문입니다. ShiftRows는 r행을 왼쪽으로 r칸 밀어서 <b>대각선 하나를 열 하나로, 열 하나를 반대각선 하나로</b> 보냅니다.</p>
+    <div id="lab-diagonal"></div>
+  </section>
+
+  <section id="linear">
+    <h2>2. MixColumns는 선형이다</h2>
+    <p>MixColumns는 열 하나(4바이트)에 고정된 4 × 4 행렬 M을 곱합니다. 행렬 곱셈은 더하기를 나눠서 할 수 있고, 여기서는 더하기가 XOR입니다. 그래서 차분이 그대로 행렬을 통과합니다.</p>
+    <div class="eq"><math display="block"><mi>M</mi><mo>(</mo><mi>x</mi><mo>⊕</mo><mtext>Δ</mtext><mo>)</mo><mo>⊕</mo><mi>M</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>M</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>⊕</mo><mi>M</mi><mo>(</mo><mtext>Δ</mtext><mo>)</mo><mo>⊕</mo><mi>M</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>M</mi><mo>(</mo><mtext>Δ</mtext><mo>)</mo></math></div>
+    <p>확률이 들어가는 곳은 SubBytes뿐입니다. 또 <button type="button" class="term" data-t="branch">분기수</button>가 5이므로 입력 열의 활성 바이트가 n개면 출력 열은 최소 5 − n개가 활성입니다. 1개면 출력 4바이트가 모두 활성입니다. 직접 계산해 보려면 <a href="03-aes-diffusion.html">3강의 MixColumns 도구</a>를 쓰면 됩니다.</p>
+  </section>
+
+  <section id="rounds">
+    <h2>3. 2라운드와 3라운드 부정 차분</h2>
+    <p>두 경우 모두 마지막 라운드의 MixColumns는 뺍니다. 키를 모르는 공격자도 선형인 MixColumns는 되돌릴 수 있어서 있어도 없어도 같습니다. 실제 AES도 마지막 라운드에는 MixColumns가 없습니다.</p>
+    <div id="lab-rounds"></div>
+    <p><b>2라운드 (확률 1).</b> 평문의 첫 바이트만 다르면 1라운드의 MixColumns가 첫 열 전체를 활성으로 만듭니다. 2라운드의 ShiftRows는 이 열을 첫 번째 반대각선으로 보냅니다. 나머지 바이트는 항상 같습니다.</p>
+    <div data-quiz="l7-cells"></div>
+    <p><b>3라운드 (확률 2⁻⁸).</b> 평문의 첫 번째 대각선이 다를 때, 암호문의 두 번째 반대각선이 같을 확률입니다. 거꾸로 따라가는 편이 쉽습니다.</p>
+    <ol>
+      <li>암호문의 두 번째 반대각선이 0이려면, 2라운드가 끝났을 때 왼쪽에서 두 번째 열이 0이어야 합니다.</li>
+      <li>MixColumns는 거꾸로 풀 수 있으므로, 2라운드의 MixColumns에 들어가는 그 열도 0이어야 합니다.</li>
+      <li>그 열의 네 바이트 중 1라운드 뒤 활성일 수 있는 것은 (3, 0)에서 온 하나뿐입니다. 1라운드의 MixColumns 출력에서 그 바이트가 우연히 0이면 됩니다.</li>
+    </ol>
+    <p>활성 바이트의 차분은 255가지 정도로 고르게 퍼지므로, 특정 바이트가 0일 확률은 약 1/256 = 2⁻⁸입니다. 무작위 키로 평문 쌍 79만 6천 개를 재 보니 2⁻⁸·⁰⁵이었습니다.</p>
+  </section>
+
+  <section id="game">
+    <h2>4. 구별 공격이란</h2>
+    <p>공격자는 평문을 넣으면 암호문을 돌려주는 상자를 받습니다. 안에는 비밀 키를 쓴 AES가 있거나 <button type="button" class="term" data-t="permutation">무작위 치환</button>이 있습니다. 어느 쪽인지 맞히면 구별 공격에 성공한 것입니다.</p>
+    <p>키를 찾지 못하는데 왜 중요할까요? 좋은 블록 암호는 무작위 치환과 구별되지 않아야 한다는 것이 설계 목표이기 때문입니다. 또 <button type="button" class="term" data-t="distinguisher">구별기</button>는 키 복구 공격의 재료가 됩니다. 2강에서 차분 경로에 라운드를 하나 더 붙여 키를 찾은 것처럼, 8강에서는 구별기 뒤에 라운드를 붙입니다.</p>
+    <div id="lab-game"></div>
+  </section>
+
+  <section id="two">
+    <h2>5. 2라운드 구별기</h2>
+    <p>첫 바이트만 다른 평문 두 개를 넣고, 암호문이 첫 번째 반대각선 밖의 12바이트에서 모두 같은지 봅니다. 2라운드 AES라면 확률 1로 같습니다. 평문 쌍 하나만 있어도 거의 틀리지 않습니다.</p>
+    <div data-quiz="l7-random"></div>
+  </section>
+
+  <section id="three">
+    <h2>6. 3라운드 구별기</h2>
+    <p>이번에는 확률이 2⁻⁸이라 쌍이 여럿 필요합니다. 대각선만 다른 평문 N개를 넣고, 그중 두 개를 고르는 모든 쌍을 봅니다. 쌍의 수는 N(N − 1)/2입니다.</p>
+    <p><button type="button" class="term" data-t="expect">기댓값</button>은 평균적으로 몇 번 일어나는지입니다. 쌍이 m개이고 각 쌍이 확률 p로 조건을 만족하면 기댓값은 m × p입니다. 무작위 치환이라면 4바이트가 모두 같아야 하므로 한 쌍의 확률은 2⁻³²입니다.</p>
+    <div id="lab-expect"></div>
+    <p>그래서 “조건을 만족하는 쌍이 2개 이상이면 AES”라고 판단합니다. 평문 50개로 각각 100번 실험했을 때 AES는 94번, 무작위 치환은 100번 맞혔습니다. AES를 놓치는 것은 운이 나빠 조건을 만족한 쌍이 0개나 1개인 때입니다. 평문을 60개로 늘리면 기댓값이 약 6.9가 되어 맞힐 확률이 99%를 넘습니다.</p>
+  </section>
+
+  <section id="practice">
+    <h2>7. 연습 문제</h2>
+    <div data-quiz="l7-1" data-title="문제 1"></div>
+    <div data-quiz="l7-2" data-title="문제 2"></div>
+    <div data-quiz="l7-3" data-title="문제 3"></div>
+    <div data-quiz="l7-4" data-title="도전 문제"></div>
+    <div id="drill"></div>
+    <h3>코드로 구현하기</h3>
+    <p>lesson7_practice.py에서 2라운드 차분이 생기는 위치 모으기, 같은 쌍 세기, 3라운드 구별 공격을 채워 보세요. aes.py가 같은 폴더에 있어야 합니다. aes.py는 키 스케줄 대신 라운드 키를 따로 무작위로 고릅니다. 이 강의의 성질은 키 스케줄과 상관없습니다.</p>
+    <ul class="files"><li><a href="../code/lesson7_practice.py" download>lesson7_practice.py</a> (빈칸)</li><li><a href="../code/aes.py" download>aes.py</a> (함께 필요)</li><li><a href="../code/lesson7_solution.py" download>lesson7_solution.py</a> (풀이)</li></ul>
+    <div data-quiz="l7-code" data-title="실행 결과"></div>
+  </section>
+</main>
+<script src="../assets/js/course.js"></script>
+<script src="../assets/js/ciphers.js"></script>
+<script src="../assets/js/site.js"></script>
+<script src="../assets/js/lesson7.js"></script>
+</body>
+</html>

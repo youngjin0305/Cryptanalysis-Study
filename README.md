@@ -1,20 +1,20 @@
 # Cryptanalysis-Study
 암호 분석 공부
 
-차분 분석 강의 노트를 HTML, CSS, JavaScript로 만든 학습 사이트입니다. `index.html`을 브라우저로 열면 됩니다. 설치나 서버는 필요 없습니다.
+차분 분석을 공부하는 학습 사이트입니다. HTML, CSS, JavaScript로 만들었습니다. `index.html`을 브라우저로 열면 됩니다. 설치나 서버는 필요 없습니다.
 
 ## 구성
 
 | 위치 | 내용 |
 | --- | --- |
 | `index.html` | 전체 로드맵 |
-| `lessons/` | 강의 페이지 (현재 1~4강) |
+| `lessons/` | 강의 페이지 (현재 1~4강, 6~10강) |
 | `code/` | 파이썬 실습 코드와 풀이 |
 | `assets/js/course.js` | 강의 목록, 절 제목, 문제 id, 용어 설명 |
-| `assets/js/ciphers.js` | SPN, AES, DES 계산 |
+| `assets/js/ciphers.js` | SPN, AES, DES, Mini-AES 계산 |
 | `assets/js/site.js` | 목차, 채점, 반복 연습, 공통 화면 부품 |
 | `assets/js/trail.js` | 차분 경로 그림 |
-| `assets/js/lesson1.js` ~ `lesson4.js` | 강의별 실습 도구와 문제 |
+| `assets/js/lessonN.js` | 강의별 실습 도구와 문제 |
 
 ## 강의 추가하기
 

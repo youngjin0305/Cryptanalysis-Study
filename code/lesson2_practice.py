@@ -1,4 +1,4 @@
-"""2강 실습: 4라운드 SPN의 마지막 라운드 키 8비트 복구 (강의자료 1번 PDF, p.35-48)
+"""2강 실습: 4라운드 SPN의 마지막 라운드 키 8비트 복구
 
 TODO 두 곳을 채운 뒤 실행: python3 lesson2_practice.py
 풀이는 lesson2_attack.py에 있다.

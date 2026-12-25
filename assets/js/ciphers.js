@@ -100,7 +100,117 @@ const Ciphers = (() => {
     for (let k = 0; k < 64; k++) if ((DES_S[i][e1 ^ k] ^ DES_S[i][e2 ^ k]) === dy) out.push(k);
     return out;
   };
+  /* ---------- 6강: S-box만 다른 16비트 SPN. 마지막 라운드에도 P가 있다 ---------- */
+  const SBOX6 = [6, 4, 0xC, 5, 0, 7, 2, 0xE, 1, 0xF, 3, 0xD, 8, 0xA, 9, 0xB];
+  const INV6 = SBOX6.map((_, v) => SBOX6.indexOf(v));
+  const DDT6 = makeDdt(SBOX6, 16);
+  let round6 = null;
+  function encrypt6(x, keys) {
+    if (!round6) round6 = Uint16Array.from({ length: 65536 }, (_, v) => perm([0, 1, 2, 3].reduce((o, i) => (o << 4) | SBOX6[nib(v, i)], 0)));
+    for (let r = 0; r < keys.length - 1; r++) x = round6[x ^ keys[r]];
+    return x ^ keys[keys.length - 1];
+  }
+  // 니블 마스크 m 안의 모든 차분이 S-box를 지나 만들 수 있는 비트
+  const maskOut = (ddt, m) => { let o = 0; for (let d = 1; d < 16; d++) if (!(d & ~m)) ddt[d].forEach((c, b) => { if (c) o |= b; }); return o; };
+  const spread6 = (mask) => perm([0, 1, 2, 3].reduce((o, i) => (o << 4) | maskOut(DDT6, nib(mask, i)), 0));
+  // 마지막 키를 P로 되돌린 값의 니블별 후보. 되돌린 차분의 두 번째 비트(값 4)가 1이면 지운다
+  const lastKeyCandidates6 = (pairs, sets = [0, 1, 2, 3].map(() => Array.from({ length: 16 }, (_, k) => k))) => {
+    for (const [c1, c2] of pairs) {
+      const a = perm(c1), b = perm(c2);
+      sets = sets.map((s, i) => s.filter((k) => !((INV6[nib(a, i) ^ k] ^ INV6[nib(b, i) ^ k]) & 4)));
+    }
+    return sets;
+  };
+  // 구조 하나(3번 니블만 다른 평문 16개)에서 k0가 맞을 때 S-box 뒤 차분이 2인 쌍 8개
+  const structurePairs = (k0) => { const out = []; for (let x = 0; x < 16; x++) { const y = INV6[SBOX6[x ^ k0] ^ 2] ^ k0; if (x < y) out.push([x, y]); } return out; };
+
+  /* ---------- 7강, 8강: AES. 상태는 r행 c열이 r + 4c번인 바이트 16개, 라운드 키는 무작위 ---------- */
+  let aesBox = null;
+  function aesTables() {
+    if (!aesBox) {
+      const S = new Uint8Array(256), I = new Uint8Array(256), inv = new Uint8Array(256);
+      // 3을 거듭제곱하면 0이 아닌 255개 값이 모두 나온다. 이를 이용해 역원을 구한다
+      const pow = [1]; for (let i = 1; i < 255; i++) pow.push(xtime(pow[i - 1]) ^ pow[i - 1]);
+      pow.forEach((v, i) => { inv[v] = pow[(255 - i) % 255]; });
+      for (let x = 0; x < 256; x++) { const v = inv[x]; let y = 0x63; for (let i = 0; i < 5; i++) y ^= ((v << i) | (v >> (8 - i))) & 0xFF; S[x] = y; I[y] = x; }
+      aesBox = { S, I };
+    }
+    return aesBox;
+  }
+  const mixColumns = (s) => [0, 4, 8, 12].flatMap((c) => mixColumn(s.slice(c, c + 4)));
+  const randomBytes = () => Array.from({ length: 16 }, () => rand(256));
+  const aesKeys = (rounds) => Array.from({ length: rounds + 1 }, randomBytes);
+  // 단계마다 onStep(이름, 상태)를 부른다. 마지막 라운드에는 MixColumns가 없다
+  function aesEncrypt(p, keys, onStep = () => {}) {
+    const { S } = aesTables(), last = keys.length - 1;
+    const add = (s, k) => s.map((v, i) => v ^ k[i]);
+    let s = add(p, keys[0]); onStep('키 덧셈 0', s);
+    for (let r = 1; r <= last; r++) {
+      s = s.map((v) => S[v]); onStep(`${r}R SubBytes`, s);
+      s = shiftRows(s); onStep(`${r}R ShiftRows`, s);
+      if (r !== last) { s = mixColumns(s); onStep(`${r}R MixColumns`, s); }
+      s = add(s, keys[r]); onStep(`${r}R 키 덧셈`, s);
+    }
+    return s;
+  }
+  const diagonal = (i) => [0, 1, 2, 3].map((r) => r + 4 * ((i + r) % 4));
+  const antiDiagonal = (i) => [0, 1, 2, 3].map((r) => r + 4 * ((i - r + 4) % 4));
+
+  /* ---------- 9강: Mini-AES. 상태는 니블 [c0, c1, c2, c3], 행렬로는 [[c0, c2], [c1, c3]] ---------- */
+  const gmul4 = (a, b) => { let r = 0; for (; b; b >>= 1) { if (b & 1) r ^= a; a <<= 1; if (a & 16) a ^= 0x13; } return r; };
+  const M2 = SBOX.map((_, x) => gmul4(x, 2)), M3 = SBOX.map((_, x) => gmul4(x, 3));
+  const miniMix = ([a, b, c, d]) => [M3[a] ^ M2[b], M2[a] ^ M3[b], M3[c] ^ M2[d], M2[c] ^ M3[d]];
+  const miniKeys = (rounds) => Array.from({ length: rounds + 1 }, () => [0, 0, 0, 0].map(() => rand(16)));
+  function miniEncrypt(p, keys) {
+    const last = keys.length - 1;
+    let s = p.map((v, i) => v ^ keys[0][i]);
+    for (let r = 1; r <= last; r++) {
+      s = [SBOX[s[0]], SBOX[s[3]], SBOX[s[2]], SBOX[s[1]]];
+      if (r !== last) s = miniMix(s);
+      s = s.map((v, i) => v ^ keys[r][i]);
+    }
+    return s;
+  }
+  const impossibleOut = (a, b) => (a[1] === b[1] && a[2] === b[2]) || (a[0] === b[0] && a[3] === b[3]);
+  const entersCore = (p1, p2, k0, k3) => {
+    const a = SBOX[p1[0] ^ k0] ^ SBOX[p2[0] ^ k0], b = SBOX[p1[3] ^ k3] ^ SBOX[p2[3] ^ k3];
+    return (M3[a] === M2[b]) !== (M2[a] === M3[b]);
+  };
+
+  /* ---------- 10강: 1강 SPN의 복호화와 두 라운드 차분 ---------- */
+  let inverse = null;
+  function decrypt(c, k) {
+    if (!inverse) {
+      const t = roundTable(), back = new Uint16Array(65536), isub = new Uint16Array(65536);
+      for (let x = 0; x < 65536; x++) { back[t[x]] = x; isub[sub(x)] = x; }
+      inverse = { back, isub };
+    }
+    const { back, isub } = inverse;
+    return back[back[back[isub[c ^ k[4]] ^ k[3]] ^ k[2]] ^ k[1]] ^ k[0];
+  }
+  const beforeRound3 = (x, k) => { const t = roundTable(); return t[t[x ^ k[0]] ^ k[1]]; };
+  // S-box 층 두 개를 지나는 모든 차분의 확률 제곱합. back이면 뒤에서 거꾸로 간다
+  function twoRoundSquare(diff, back = false) {
+    const p = (a, b) => (back ? DDT[b][a] : DDT[a][b]) / 16;
+    const layer = (d) => [0, 1, 2, 3].reduce((L, i) => L.flatMap(([v, q]) => { const M = []; for (let b = 0; b < 16; b++) { const c = p(nib(d, i), b); if (c) M.push([(v << 4) | b, q * c]); } return M; }), [[0, 1]]);
+    const sum = new Map();
+    for (const [v, q] of layer(diff)) for (const [w, u] of layer(perm(v))) sum.set(w, (sum.get(w) || 0) + q * u);
+    let s = 0; for (const q of sum.values()) s += q * q;
+    return s;
+  }
+  function randomPermutation() {
+    const f = Uint16Array.from({ length: 65536 }, (_, i) => i), g = new Uint16Array(65536);
+    for (let i = 65535; i > 0; i--) { const j = rand(i + 1), t = f[i]; f[i] = f[j]; f[j] = t; }
+    f.forEach((y, x) => { g[y] = x; });
+    return { enc: (x) => f[x], dec: (y) => g[y] };
+  }
+  const poisson = (mean, below) => { let t = Math.exp(-mean), s = 0; for (let k = 0; k < below; k++) { s += t; t *= mean / (k + 1); } return s; };
+
   return { hex, popcount, rand, SBOX, INV, makeDdt, DDT, nib, sub, perm, roundKeys, beforeLastSbox, encrypt, passesFilter, votes, attack, xtime, gmul, MIX, mixColumn, shiftRows,
-    DES_ROWS, DES_S, DES_DDT, desRow, desCol, desP, desE, desF, keyCandidates };
+    DES_ROWS, DES_S, DES_DDT, desRow, desCol, desP, desE, desF, keyCandidates,
+    SBOX6, INV6, DDT6, encrypt6, maskOut, spread6, lastKeyCandidates6, structurePairs,
+    aesTables, mixColumns, randomBytes, aesKeys, aesEncrypt, diagonal, antiDiagonal,
+    miniMix, miniKeys, miniEncrypt, impossibleOut, entersCore,
+    decrypt, beforeRound3, twoRoundSquare, randomPermutation, poisson };
 })();
 if (typeof module !== 'undefined') module.exports = Ciphers;

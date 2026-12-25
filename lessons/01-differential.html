@@ -10,7 +10,7 @@
 <body data-lesson="1">
 <main>
   <h1>1강. 차분, DDT, 차분 경로</h1>
-  <div class="meta"><span>자료 1번 p.2–6, 9–34</span></div>
+  <div class="meta"><span>푼 문제</span></div>
   <p class="lead">이 강의의 목표는 하나입니다. 작은 암호의 3라운드를 차분이 27/1024 확률로 통과한다는 것을 직접 계산할 수 있으면 됩니다.</p>
 
   <section id="prep">
@@ -24,18 +24,18 @@
     </ul>
     <div data-quiz="l1-xor"></div>
     <p><b>블록 암호</b>는 고정된 길이의 평문을 키로 섞어 같은 길이의 암호문으로 바꿉니다. 간단한 라운드를 여러 번 반복해 만듭니다.</p>
-    <p>예제 암호(p.10–12)는 16비트 블록을 쓰는 4라운드 SPN입니다. 한 라운드는 세 단계입니다.</p>
+    <p>예제 암호는 16비트 블록을 쓰는 4라운드 SPN입니다. 한 라운드는 세 단계입니다.</p>
     <ol>
       <li><b>키 덧셈</b>: 라운드 키를 XOR합니다.</li>
       <li><b><button type="button" class="term" data-t="sbox">S-box</button></b>: 16비트를 4비트씩 나누어 표에 따라 바꿉니다. 이 암호에서 유일한 비선형 단계입니다.</li>
       <li><b>비트 치환 P</b>: 비트의 자리를 바꿉니다. i번째 S-box의 j번째 출력 비트가 다음 라운드 j번째 S-box의 i번째 입력 비트로 갑니다.</li>
     </ol>
-    <p>마지막 라운드에는 치환 P가 없고, 대신 키 K5를 한 번 더 XOR합니다. 예제의 S-box는 다음과 같습니다(p.12).</p>
+    <p>마지막 라운드에는 치환 P가 없고, 대신 키 K5를 한 번 더 XOR합니다. 예제의 S-box는 다음과 같습니다.</p>
     <div class="scroll" data-sbox></div>
   </section>
 
   <section id="cancel">
-    <h2>2. 차분을 보면 키가 사라진다 <small>p.2–6, 16, 28</small></h2>
+    <h2>2. 차분을 보면 키가 사라진다</h2>
     <p><button type="button" class="term" data-t="diff">차분</button>은 두 값의 XOR입니다. 평문 x와 x*가 있으면 차분은 x′ = x ⊕ x*입니다.</p>
     <p>공격자는 키 K를 모르므로 x ⊕ K의 값도 모릅니다. 하지만 두 평문에 같은 키가 더해지면 차분에서는 키가 지워집니다.</p>
     <div class="eq"><math display="block"><mo>(</mo><mi>x</mi><mo>⊕</mo><mi>K</mi><mo>)</mo><mo>⊕</mo><mo>(</mo><msup><mrow><mi>x</mi></mrow><mrow><mtext>*</mtext></mrow></msup><mo>⊕</mo><mi>K</mi><mo>)</mo><mo>=</mo><mi>x</mi><mo>⊕</mo><msup><mrow><mi>x</mi></mrow><mrow><mtext>*</mtext></mrow></msup><mo>=</mo><msup><mrow><mi>x</mi></mrow><mrow><mtext>′</mtext></mrow></msup></math></div>
@@ -54,19 +54,19 @@
   </section>
 
   <section id="ddt">
-    <h2>3. DDT <small>p.11–15, 23</small></h2>
+    <h2>3. DDT</h2>
     <p><button type="button" class="term" data-t="ddt">DDT(차분 분포표)</button>는 입력 차분마다 어떤 출력 차분이 몇 번 나오는지 센 표입니다. 4비트 S-box는 입력이 16개뿐이라 전부 해 볼 수 있습니다.</p>
     <p>입력 차분 B(1011)를 직접 세어 보겠습니다. 각 x에 대해 S(x) ⊕ S(x ⊕ B)를 계산합니다. 아래에서 한 칸씩 진행해 보세요.</p>
     <div id="lab-count"></div>
     <p>이상적으로 고르게 섞인다면 출력 차분마다 한 번꼴로 나와야 합니다. 실제로는 입력 차분 B에서 출력 차분 2가 16번 중 8번 나옵니다. <b>공격은 이 쏠림을 이용합니다.</b></p>
-    <p>DDT 값을 16으로 나누면 확률이 됩니다. 슬라이드에서는 이것을 전파 비율 R<sub>p</sub>라고 부릅니다.</p>
+    <p>DDT 값을 16으로 나누면 확률이 됩니다. 이것을 전파 비율 R<sub>p</sub>라고 부릅니다.</p>
     <div class="eq"><math display="block"><msub><mrow><mi>R</mi></mrow><mrow><mi>p</mi></mrow></msub><mo>(</mo><msup><mrow><mi>a</mi></mrow><mrow><mtext>′</mtext></mrow></msup><mo>,</mo><msup><mrow><mi>b</mi></mrow><mrow><mtext>′</mtext></mrow></msup><mo>)</mo><mo>=</mo><mtext>Pr[출력 차분=b′</mtext><mo>|</mo><mtext>입력 차분=a′]</mtext><mo>=</mo><mfrac><mrow><msub><mrow><mi>N</mi></mrow><mrow><mi>D</mi></mrow></msub><mo>(</mo><msup><mrow><mi>a</mi></mrow><mrow><mtext>′</mtext></mrow></msup><mo>,</mo><msup><mrow><mi>b</mi></mrow><mrow><mtext>′</mtext></mrow></msup><mo>)</mo></mrow><mrow><msup><mrow><mn>2</mn></mrow><mrow><mi>m</mi></mrow></msup></mrow></mfrac></math></div>
-    <p>따라서 B → 2의 확률은 8/16 = 1/2입니다. 모든 입력 차분에 대해 세면 아래 표가 됩니다(p.15).</p>
+    <p>따라서 B → 2의 확률은 8/16 = 1/2입니다. 모든 입력 차분에 대해 세면 아래 표가 됩니다.</p>
     <div id="lab-ddt"></div>
   </section>
 
   <section id="trail">
-    <h2>4. 차분 경로: 3라운드 따라가기 <small>p.17–34</small></h2>
+    <h2>4. 차분 경로: 3라운드 따라가기</h2>
     <p>한 라운드의 출력 차분을 다음 라운드의 입력 차분으로 이으면 <button type="button" class="term" data-t="trail">차분 경로(trail)</button>가 됩니다. 시작 차분은 0000 1011 0000 0000, 16진수로 0B00입니다.</p>
     <ol>
       <li><b>1라운드</b>: 2번 S-box만 활성입니다. B → 2(0010)를 고르면 확률은 8/16입니다. 3번째 비트 하나만 켜졌으므로 P를 지나 3번 S-box의 2번째 비트로 갑니다. 새 차분은 0040입니다.</li>
@@ -74,27 +74,22 @@
       <li><b>3라운드</b>: S-box 두 개에 각각 2가 들어갑니다. 둘 다 2 → 5(0101)가 되어야 하므로 확률은 (6/16)²입니다. 새 차분은 0606입니다.</li>
     </ol>
     <div id="lab-trail"></div>
-    <p>강의자료 경로의 확률은 모두 곱해 구합니다.</p>
+    <p>위 경로의 확률은 모두 곱해 구합니다.</p>
     <div class="eq"><math display="block"><mfrac><mrow><mn>8</mn></mrow><mrow><mn>16</mn></mrow></mfrac><mo>×</mo><mfrac><mrow><mn>6</mn></mrow><mrow><mn>16</mn></mrow></mfrac><mo>×</mo><msup><mrow><mo>(</mo><mfrac><mn>6</mn><mn>16</mn></mfrac><mo>)</mo></mrow><mn>2</mn></msup><mo>=</mo><mfrac><mrow><mn>27</mn></mrow><mrow><mn>1024</mn></mrow></mfrac><mo>≈</mo><mn>0.0264</mn></math></div>
     <p>무작위 치환이라면 특정한 16비트 차분이 나올 확률은 약 1/65536입니다. 이 암호에서는 그보다 약 1,700배 자주 나옵니다. 평문 쌍 1,000개를 넣으면 약 26쌍이 이 경로를 따릅니다.</p>
-    <p>각 라운드 확률을 그냥 곱한 것은 <b>라운드가 서로 <button type="button" class="term" data-t="indep">독립</button>이라는 가정</b>입니다(p.23). 수학적으로 항상 맞지는 않으므로 실험으로 확인해 봅니다.</p>
+    <p>각 라운드 확률을 그냥 곱한 것은 <b>라운드가 서로 <button type="button" class="term" data-t="indep">독립</button>이라는 가정</b>입니다. 수학적으로 항상 맞지는 않으므로 실험으로 확인해 봅니다.</p>
     <div id="lab-sim"></div>
   </section>
 
   <section id="confuse">
     <h2>5. 헷갈리기 쉬운 곳</h2>
-    <h3>차분 특성과 차분은 다르다 <small>(p.9)</small></h3>
+    <h3>차분 특성과 차분은 다르다</h3>
 <div class="scroll"><table>
   <tr><th>&nbsp;</th><th>정하는 것</th><th>0B00 → 0606의 확률</th></tr>
   <tr><td><b>차분 특성</b>(characteristic, trail)</td><td>중간 라운드의 차분까지 모두 정한 하나의 길</td><td>27/1024 ≈ 0.02637</td></tr>
   <tr><td><b>차분</b>(differential)</td><td>시작과 끝만 정하고 중간은 무엇이든 허용</td><td>약 0.02664 (라운드 키가 독립일 때)</td></tr>
 </table></div>
     <p>차분 확률은 시작과 끝이 같은 모든 길의 확률을 더한 값입니다. 그래서 항상 특성 확률보다 크거나 같습니다. 큰 암호에서는 모든 길을 더하기 어려워 특성 확률을 대신 씁니다.</p>
-    <h3>슬라이드에서 오타로 보이는 곳</h3>
-    <ul>
-      <li>p.32–33의 제목은 “distribution of 0100”이지만, 표에 있는 것은 입력 차분 2, 즉 0010의 행입니다.</li>
-      <li>p.12 의사코드에서 마지막 라운드의 반복문은 “r ← 1 to Nr−1”이 아니라 S-box 번호 “i ← 1 to m”이어야 앞뒤가 맞습니다.</li>
-    </ul>
   </section>
 
   <section id="practice">

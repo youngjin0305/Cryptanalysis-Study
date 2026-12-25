@@ -64,6 +64,9 @@ const Site = (() => {
       el('nav', { class: 'top-nav', 'aria-label': '강의 바로 가기' },
         COURSE.filter((l) => l.file).map((l) => el('a', { href: href(l), 'aria-current': l.no === no ? 'page' : null, title: l.title }, `${l.no}강`))),
       themeBtn));
+    // 좁은 화면에서는 지금 강의가 보이도록 메뉴를 옆으로 민다
+    const nav = $('.top-nav'), cur = $('[aria-current]', nav);
+    if (cur) nav.scrollLeft = cur.offsetLeft - nav.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2;
   }
 
   function sidebar() {
@@ -269,6 +272,25 @@ const hexSelect = (label, n, value, onchange, width = 1) => {
 /* 막대: [이름, 값, 강조] 목록 */
 const bars = (rows, max, fmt = String) => el('div', { class: 'bars' }, rows.map(([name, v, hot]) =>
   el('div', { class: hot ? 'hot' : '' }, el('span', { class: 'mono' }, name), el('span', { class: 'track' }, el('i', { style: `width:${Math.min(100, 100 * v / max)}%` })), el('span', { class: 'mono' }, fmt(v)))));
+// 하나만 고르는 단추 묶음
+const chips = (names, value, onpick, cls = '') => {
+  const box = el('div', { class: `chips ${cls}` }, names.map((n, i) => el('button', { type: 'button', 'aria-pressed': i === value, onclick: () => { set(i); onpick(i); } }, n)));
+  const set = (i) => [...box.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  return { node: box, set };
+};
+const button = (name, onclick, ghost) => el('button', { type: 'button', class: ghost ? 'ghost' : null, onclick }, name);
+const slider = (name, min, max, value, oninput, fmt = String) => {
+  const out = el('output', { html: fmt(value) });
+  return el('label', { class: 'slider' }, el('span', { html: name }), el('input', { type: 'range', min, max, value, oninput: (e) => { const v = Number(e.target.value); out.innerHTML = fmt(v); oninput(v); } }), out);
+};
+const stats = (list) => el('div', { class: 'stats' }, list.map(([name, v, cls]) => el('div', {}, el('span', {}, name), el('b', { class: `big ${cls || ''}`, html: v }))));
+// 4x4 상태. cell(i)는 [글, 클래스, 설명]. 칸 번호는 r + 4c. onpick이 있으면 누를 수 있다
+const aesState = (cell, onpick, cls = '') => el('div', { class: `state ${cls}` }, Array.from({ length: 16 }, (_, n) => {
+  const i = (n >> 2) + 4 * (n % 4), [text, c, label] = cell(i), attrs = { class: c || null, 'aria-label': `${n >> 2}행 ${n % 4}열${label ? `, ${label}` : ''}` };
+  return onpick ? el('button', { type: 'button', ...attrs, onclick: () => onpick(i) }, text) : el('i', attrs, text);
+}));
+// 확률을 2의 거듭제곱으로 적는다
+const log2 = (v, d = 1) => (v > 0 ? `2<sup>${Math.log2(v).toFixed(d).replace('-', '−')}</sup>` : '0');
 const pct = (v, d = 1) => `${(100 * v).toFixed(d)}%`;
 const lab = (id, title) => { const n = document.getElementById(id); n.classList.add('lab'); n.append(el('div', { class: 'lab-head' }, el('b', {}, title))); return n; };
 const mountQuizzes = (quizzes) => document.querySelectorAll('[data-quiz]').forEach((n) => mountQuiz(n, n.dataset.quiz, quizzes[n.dataset.quiz]));

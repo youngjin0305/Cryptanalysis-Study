@@ -13,14 +13,14 @@
     $('#road').replaceChildren(...COURSE.map((l) => {
       if (!l.file) {
         return el('li', { class: 'off' }, el('span', { class: 'num' }, String(l.no)),
-          el('div', { class: 'body' }, el('div', { class: 'title' }, l.title), el('p', {}, `${l.goal} · 자료 ${l.range} · 준비 중`)));
+          el('div', { class: 'body' }, el('div', { class: 'title' }, l.title), el('p', {}, `${l.goal} · 준비 중`)));
       }
       const n = Store.count(l);
       return el('li', { class: n === l.problems.length ? 'open done' : 'open' }, el('span', { class: 'num' }, String(l.no)),
         el('div', { class: 'body' },
           el('div', { class: 'title' }, el('a', { href: Site.href(l) }, l.title)),
           el('p', {}, l.goal),
-          el('div', { class: 'sub' }, el('span', {}, `자료 ${l.range}`), el('span', {}, `문제 ${n}/${l.problems.length}`), Site.cells(l)),
+          el('div', { class: 'sub' }, el('span', {}, `문제 ${n}/${l.problems.length}`), Site.cells(l)),
           el('ul', { class: 'secs' }, l.sections.map(([id, name]) => el('li', {}, el('a', { href: `${Site.href(l)}#${id}` }, name))))));
     }));
   }
