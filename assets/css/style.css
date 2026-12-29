@@ -318,3 +318,12 @@ math { font-size: 1.05em; font-family: 'Cambria Math', 'STIX Two Math', 'Latin M
 .rounds .out { background: var(--key-soft); border-color: var(--key); border-style: dashed; }
 .rounds .out b { color: var(--key); }
 @media (max-width: 600px) { .rounds { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* 단계별 풀이 */
+.q-sol > p { margin: 0 0 8px; }
+.q-sol ol { margin: 0; padding-left: 1.5em; }
+.q-sol li { margin: 0 0 10px; }
+.q-sol li:last-child { margin-bottom: 2px; }
+.q-sol table { display: block; overflow-x: auto; width: fit-content; max-width: 100%; margin: 8px 0 4px; overflow-wrap: normal; word-break: keep-all; }
+@media (max-width: 600px) { .q-sol th, .q-sol td { padding-right: 10px; font-size: 15px; } }
+.q-sol .calc { display: block; width: fit-content; margin: 6px 0; padding: 6px 12px; background: var(--panel); border-radius: 3px; font-family: var(--mono); white-space: pre; }

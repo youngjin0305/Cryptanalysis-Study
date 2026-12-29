@@ -165,12 +165,16 @@ const Answer = (() => {
 
 /* ---------- 채점 문제 ----------
    { q, type: hex|num|pow2|set, answer, tol, near: {값: 도움말}, hint, sol }
-   { q, choices: [[글, 정답 여부, 틀렸을 때 도움말], ...], sol }                       */
+   { q, choices: [[글, 정답 여부, 틀렸을 때 도움말], ...], sol }
+   sol은 [답, 1단계, 2단계, ...] 또는 글 하나 */
+const solution = (sol) => (Array.isArray(sol)
+  ? `<p><b>답</b> ${sol[0]}</p><ol>${sol.slice(1).map((s) => `<li>${s}</li>`).join('')}</ol>`
+  : `<b>풀이</b> ${sol}`);
 function mountQuiz(box, id, quiz) {
   const done = () => Store.data.solved[id];
   const status = el('span', { class: 'q-state' });
   const msg = el('p', { class: 'q-msg', role: 'status' });
-  const sol = el('div', { class: 'q-sol', hidden: true, html: `<b>풀이</b> ${quiz.sol}` });
+  const sol = el('div', { class: 'q-sol', hidden: true, html: solution(quiz.sol) });
   const paint = () => { status.textContent = done() ? '해결' : ''; box.classList.toggle('solved', !!done()); };
   const say = (ok, text) => { msg.className = `q-msg ${ok ? 'ok' : 'no'}`; msg.innerHTML = text; };
   const right = () => { Store.solve(id); say(true, '정답입니다.'); sol.hidden = false; showBtn.hidden = true; paint(); };
