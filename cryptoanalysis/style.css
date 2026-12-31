@@ -1,0 +1,122 @@
+/* 암호 분석에서만 쓰는 화면: 비트 입력, DDT 표, 차분 경로, AES 상태 */
+.bitfield { display: grid; grid-template-columns: 5.2em auto 4em; gap: 4px 12px; align-items: center; justify-content: start; margin-bottom: 8px; }
+.bitfield output { font-size: 18px; font-weight: 600; }
+.bits { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.nib { display: inline-flex; gap: 2px; }
+.bit, .bits.view i { width: 25px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); color: var(--dim); font: 400 15px/26px var(--mono); text-align: center; }
+.bit[aria-pressed=true] { background: var(--key-soft); color: var(--key); border-color: var(--key); font-weight: 600; }
+.bits.view i { border-color: transparent; background: var(--sunk); }
+.bits.view i.on { color: var(--ink); font-weight: 600; }
+.bits.view i.keyc { background: var(--key-soft); color: var(--key); }
+.bits.view.diff i.on { background: var(--hot-fill); color: #1d0e04; }
+
+.grid { border-collapse: separate; border-spacing: 2px; font: 400 14px/1 var(--mono); margin: 0; }
+.grid th, .grid td { border: 0; padding: 0; min-width: 27px; height: 27px; text-align: center; vertical-align: middle; font-size: 14px; border-radius: 2px; }
+.grid th { white-space: nowrap; color: var(--dim); font-weight: 400; }
+.grid td { background: var(--sunk); }
+.grid td.can { cursor: pointer; }
+.grid td.can:hover { box-shadow: 0 0 0 1px var(--key); }
+.grid td.sel { box-shadow: 0 0 0 2px var(--key); }
+.grid td.zero { color: transparent; }
+.grid td.ans { box-shadow: 0 0 0 2px var(--ok); }
+.grid .rowsel, .grid .colsel { color: var(--key); font-weight: 600; }
+/* 경로 그림 */
+.spn { display: block; width: 100%; min-width: 480px; height: auto; font: 600 18px var(--mono); }
+.spn text { text-anchor: middle; fill: var(--dim); pointer-events: none; }
+.spn .w { fill: none; stroke: var(--wire); stroke-width: 1.2; }
+.spn .w.on { stroke: var(--hot-fill); stroke-width: 4; stroke-linejoin: round; }
+.spn rect { fill: var(--panel); stroke: var(--wire); stroke-width: 1.4; }
+.spn .on rect { fill: var(--hot-soft); stroke: var(--hot); }
+.spn .on text { fill: var(--hot); }
+.spn .can { cursor: pointer; }
+.spn .can:hover rect { stroke: var(--key); stroke-width: 2.4; }
+.spn .sel rect { stroke: var(--key); stroke-width: 3.4; }
+.spn .can:focus-visible { outline: none; }
+.spn .can:focus-visible rect { stroke: var(--key); stroke-width: 3.4; stroke-dasharray: 5 3; }
+@media (prefers-reduced-motion: no-preference) {
+  .spn.animate .w.on { stroke-dasharray: 400; animation: trace .6s ease-out var(--d, 0s) both; }
+  @keyframes trace { from { stroke-dashoffset: 400; } }
+}
+.trail-wrap { overflow-x: auto; margin-bottom: 14px; }
+
+/* AES 4x4 상태 */
+.aes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px; margin-bottom: 14px; }
+.state { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; width: 100%; max-width: 160px; }
+.state button, .state i { aspect-ratio: 1; padding: 0; border: 1px solid var(--line); border-radius: 3px; background: var(--sunk); font: 600 13px var(--mono); display: grid; place-items: center; }
+.state .on { background: var(--hot-fill); border-color: var(--hot); }
+.state.small { max-width: 92px; gap: 2px; margin-top: 6px; }
+.state button:disabled { opacity: 1; }
+.aes b { display: block; margin-bottom: 6px; }
+.aes small { color: var(--dim); display: block; margin-top: 10px; }
+
+.keys { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; margin-bottom: 14px; }
+.keys i { font: 400 14px/28px var(--mono); text-align: center; background: var(--sunk); color: var(--dim); border-radius: 2px; }
+.keys i.in { background: var(--key-soft); color: var(--key); font-weight: 600; box-shadow: inset 0 0 0 1px var(--key); }
+
+.grid td.alive { background: var(--key-soft); color: var(--key); font-weight: 600; }
+.grid td.dead { color: var(--dim); opacity: .6; }
+.grid td.ans.alive { background: var(--ok-soft); color: var(--ok); }
+.masks { margin-bottom: 14px; }
+.mask-row { display: grid; grid-template-columns: 5.6em auto 1fr; align-items: center; gap: 4px 12px; margin-bottom: 6px; }
+.mask-row .bits.view i.on { background: color-mix(in srgb, var(--hot-fill) var(--f, 60%), var(--hot-soft)); color: var(--ink); }
+.pairs { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 6px; margin-bottom: 14px; }
+.pairs button { background: var(--sunk); color: var(--ink); border-color: transparent; font-family: var(--mono); }
+.pairs button[aria-pressed=true] { background: var(--key-soft); border-color: var(--key); color: var(--key); }
+
+/* 7강~10강 */
+.state .key { background: var(--key-soft); border-color: var(--key); color: var(--key); }
+.state .okb { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.state .badb { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.state .on { color: #1d0e04; }
+.state .pick { box-shadow: 0 0 0 2px var(--key); }
+.state button { color: var(--ink); min-width: 0; }
+.state i { font-style: normal; }
+.steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 16px 14px; margin-bottom: 14px; }
+.steps b { display: block; font-size: 14px; line-height: 1.4; margin-bottom: 6px; }
+.steps .state { max-width: 128px; }
+.steps .state i, .steps .state button { font-size: 12px; }
+.cols .steps { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px; }
+.aes > *, .state i { min-width: 0; }
+.state.mini { grid-template-columns: repeat(2, 1fr); max-width: 84px; }
+.state.mini i { font-size: 16px; }
+.keys.dense { grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 2px; }
+.keys.dense i { font-size: 11px; line-height: 20px; color: transparent; }
+.keys.dense i.in { color: var(--key); }
+.keys.dense i.ans { background: var(--ok-soft); color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
+.grid td.gone { background: var(--hot-soft); }
+.grid.tight { border-spacing: 1px; }
+.grid.tight th, .grid.tight td { min-width: 21px; height: 21px; font-size: 12px; }
+.quartet { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto 14px; font: 600 15px var(--mono); }
+.quartet text { fill: var(--ink); text-anchor: middle; }
+.quartet .dim { fill: var(--dim); font: 400 13px var(--sans); }
+.quartet rect { fill: var(--panel); stroke: var(--wire); stroke-width: 1.4; }
+.quartet line, .quartet path { fill: none; stroke: var(--wire); stroke-width: 1.6; }
+.quartet .d1 { stroke: var(--hot-fill); stroke-width: 3; }
+.quartet .d2 { stroke: var(--key); stroke-width: 3; stroke-dasharray: 6 4; }
+.quartet .t1 { fill: var(--hot); } .quartet .t2 { fill: var(--key); }
+.quartet .wait { visibility: hidden; }
+/* 5강: 라운드를 한 칸씩 늘어놓은 띠 */
+.rounds { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+.rounds > div { display: grid; justify-items: center; padding: 6px 2px; border: 1px solid var(--line); border-radius: 3px; background: var(--sunk); font-size: 14px; line-height: 1.5; }
+.rounds small { color: var(--dim); }
+.rounds .on { background: var(--hot-soft); border-color: var(--hot); }
+.rounds .on b { color: var(--hot); }
+.rounds .out { background: var(--key-soft); border-color: var(--key); border-style: dashed; }
+.rounds .out b { color: var(--key); }
+@media (max-width: 600px) { .rounds { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* 색면 위에 그리는 차분 경로 */
+.hero .spn { min-width: 0; --panel: #0c5963; --wire: #3f8088; --dim: #b4d6d8; --hot: #ff9a5c; --hot-soft: #7a3410; }
+.hero .spn .on text { fill: #fff; }
+@media (max-width: 600px) {
+  .bitfield { grid-template-columns: 1fr auto; } .bitfield .bits { grid-column: 1 / -1; grid-row: 2; }
+  .bits { gap: 4px 5px; } .nib { gap: 1px; } .bit, .bits.view i { width: 16px; font-size: 13px; }
+  .quartet { width: 480px; max-width: none; }
+  .mask-row { grid-template-columns: 1fr auto; } .mask-row .bits { grid-column: 1 / -1; grid-row: 2; }
+  .steps { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 14px 10px; } .steps b { font-size: 13px; }
+  .keys.dense { grid-template-columns: repeat(16, minmax(0, 1fr)); }
+  .keys:not(.dense) { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .grid.tight th, .grid.tight td { min-width: 16px; height: 18px; font-size: 11px; }
+  .aes { grid-template-columns: 1fr 1fr; }
+  .spn { min-width: 0; font-size: 20px; }
+}

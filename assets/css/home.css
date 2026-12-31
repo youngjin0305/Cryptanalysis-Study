@@ -1,0 +1,45 @@
+/* 전체 첫 화면과 분야별 첫 화면 */
+.hub-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 32px; padding: clamp(28px, 4vw, 52px) var(--gutter) clamp(20px, 3vw, 36px); }
+.hub-head h1 { font-size: clamp(34px, 5vw, 56px); font-weight: 800; line-height: 1.1; letter-spacing: -.045em; }
+.hub-head p { margin: 0; font-size: 17px; color: var(--dim); }
+.subjects { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.subject { color: var(--ink); display: grid; grid-row: span 2; grid-template-rows: subgrid; } /* 색면의 높이를 옆 분야와 맞춘다 */
+.subject-field { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; background: var(--field); color: var(--on-field); padding: clamp(24px, 3vw, 44px) var(--gutter) 0; overflow: hidden; }
+.subject-field h2 { font-size: clamp(28px, 3.2vw, 42px); font-weight: 800; letter-spacing: -.035em; line-height: 1.15; }
+.subject-field h2 a { color: inherit; text-decoration: none; }
+.subject-field h2 a:hover { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 3px; }
+.subject-field p { max-width: 32em; margin: 12px 0 20px; }
+.subject-field img { display: block; width: 100%; height: clamp(200px, 25vw, 330px); object-fit: cover; object-position: 50% 0; margin-top: 32px; align-self: end; }
+.subject .lessons { padding: 20px calc(var(--gutter) - 12px) 48px; }
+
+/* 강의 목록: 첫 화면과 분야 화면이 함께 쓴다 */
+.lessons { list-style: none; margin: 0; }
+.lessons li { margin: 0; }
+.lessons li + li { border-top: 1px solid var(--line); }
+.lessons a, .lessons .off { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto; gap: 14px; align-items: baseline; padding: 12px; color: inherit; text-decoration: none; }
+.lessons a:hover { background: var(--key-soft); }
+.lessons .n, .lessons .count { color: var(--dim); font-variant-numeric: tabular-nums; }
+.lessons .n { font-weight: 800; color: var(--key); }
+.lessons .count { font-size: 15px; }
+.lessons .count.all { color: var(--ok); font-weight: 700; }
+.lessons b { font-weight: 600; }
+.lessons small { display: block; font-size: 16px; line-height: 1.6; color: var(--dim); }
+.lessons .last { display: inline-block; margin-left: 10px; padding: 0 8px; border-radius: 4px; background: var(--field); color: var(--on-field); font-size: 13px; font-weight: 600; }
+
+.hero { background: var(--field); color: var(--on-field); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: 32px clamp(32px, 5vw, 80px); padding: clamp(32px, 5vw, 68px) var(--wide); }
+.hero h1 { font-size: clamp(38px, 5.4vw, 68px); font-weight: 800; line-height: 1.08; letter-spacing: -.045em; margin-bottom: 20px; }
+.hero p { max-width: 34em; font-size: 18px; }
+.hero .prog { font-size: 16px; color: var(--field-dim); }
+.hero figure { margin: 0; }
+.hero figcaption { margin-top: 14px; font-size: 15px; line-height: 1.6; color: var(--field-dim); }
+.roadmap { padding: 56px var(--wide) 40px; }
+.roadmap h2 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; }
+.roadmap > p { max-width: 44em; margin: 10px 0 24px; }
+.roadmap .lessons { padding: 0; margin: 0 -12px; }
+.roadmap .lessons a, .roadmap .lessons .off { padding-block: 18px; }
+.roadmap .lessons b { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.roadmap .lessons .n { font-size: 20px; }
+.foot { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; padding: 24px var(--wide) 40px; color: var(--dim); font-size: 15px; }
+.foot p { margin: 0; }
+@media (max-width: 860px) { .hero { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .hero p { font-size: 17px; } .lessons a { gap: 10px; } }

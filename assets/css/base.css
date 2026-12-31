@@ -1,0 +1,31 @@
+/* 기본 글과 입력 요소 */
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(var(--bar) + 20px); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.8 var(--sans); word-break: keep-all; overflow-wrap: anywhere; }
+h1, h2, h3 { line-height: 1.35; text-wrap: balance; margin: 0; }
+p, ul, ol { margin: 0 0 1em; }
+a { color: var(--key); }
+[hidden] { display: none !important; }
+.mono, code, td.m, th.m { font-family: var(--mono); }
+code { font-size: .92em; background: var(--sunk); padding: .1em .35em; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+
+button, select, input { font: inherit; color: inherit; }
+button { background: var(--key); color: var(--on-key); border: 1px solid var(--key); border-radius: 6px; padding: .35em .9em; font-size: 15px; font-weight: 600; line-height: 1.5; cursor: pointer; white-space: nowrap; }
+button:hover { filter: brightness(1.1); }
+button:disabled { opacity: .5; cursor: default; }
+button.ghost { background: transparent; color: var(--key); border-color: var(--line); }
+button.ghost:hover { border-color: var(--key); filter: none; }
+select, input[type=text], input[type=number] { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .35em .6em; font-size: 16px; min-width: 0; }
+input[type=text] { font-family: var(--mono); }
+input[type=range] { accent-color: var(--key); width: 100%; margin: 0; }
+input[type=radio] { accent-color: var(--key); }
+textarea { font: inherit; font-size: 16px; line-height: 1.6; color: inherit; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .5em .7em; resize: vertical; }
+.cta { display: inline-block; padding: .6em 1.2em; border-radius: 6px; background: var(--on-field); color: var(--field); font-weight: 700; text-decoration: none; }
+.cta:hover { text-decoration: underline; text-underline-offset: 4px; }
+.cells { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.cells i { width: 13px; height: 13px; border: 1.5px solid currentColor; border-radius: 3px; opacity: .55; }
+.cells i.on { background: currentColor; opacity: 1; }
+/* 페이지를 옮길 때 화면이 번쩍이지 않게 겹쳐 바꾼다 (지원하는 브라우저만) */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }

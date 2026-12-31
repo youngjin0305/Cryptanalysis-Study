@@ -1,0 +1,76 @@
+/* 본문의 표와 수식, 용어 설명, 실습 도구, 문제 */
+.scroll { overflow-x: auto; margin: 0 0 1.2em; }
+.scroll > table { margin: 0; overflow-wrap: normal; }
+table { border-collapse: collapse; font-size: 16px; line-height: 1.5; margin: 0 0 1.2em; }
+main section table:not(.grid) { min-width: min(100%, 460px); }
+th, td { border-bottom: 1px solid var(--line); padding: 7px 14px 7px 0; text-align: left; vertical-align: top; }
+th { font-weight: 600; color: var(--dim); font-size: 15px; }
+td.m, th.m { font-variant-numeric: tabular-nums; }
+.eq { margin: 0 0 1.2em; padding: 18px 22px; background: var(--soft); border-radius: 10px; overflow-x: auto; font-size: 19px; }
+math { font-size: 1.05em; font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', math; }
+.term { all: unset; cursor: help; border-bottom: 1.5px dotted var(--key); font-weight: 600; }
+.term:focus-visible { outline: 2px solid var(--key); }
+.tip { position: absolute; z-index: 30; max-width: min(320px, calc(100vw - 24px)); background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 4px; font-size: 15px; line-height: 1.55; }
+.tip b { display: block; }
+.note { background: var(--key-soft); border-radius: 10px; padding: 14px 18px; margin: 0 0 1.2em; }
+.note > :last-child { margin-bottom: 0; }
+/* 실습 도구 */
+.lab { background: var(--soft); border-radius: 10px; padding: 22px 24px 24px; margin: 24px 0 28px; font-size: 16px; line-height: 1.6; }
+.lab-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; font-size: 17px; }
+.lab p { margin: 0 0 .8em; }
+.lab > :last-child { margin-bottom: 0; }
+.lab .hint { color: var(--dim); font-size: 15px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 14px; }
+.field { display: inline-flex; align-items: center; gap: 8px; }
+.slider { display: grid; grid-template-columns: auto minmax(0, 1fr) 5.5em; gap: 4px 14px; align-items: center; margin-bottom: 10px; }
+.slider output { font-family: var(--mono); text-align: right; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 20px 28px; margin-bottom: 14px; }
+.cols > * { min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.chips button { background: var(--panel); color: var(--ink); border-color: var(--line); font-weight: 500; padding: .25em .75em; }
+.chips button[aria-pressed=true] { background: var(--key-soft); border-color: var(--key); color: var(--key); font-weight: 600; }
+.chips.hot button[aria-pressed=true] { background: var(--hot-soft); border-color: var(--hot); color: var(--hot); }
+.chips .mono small { color: inherit; opacity: .8; margin-left: 6px; }
+.result { background: var(--sunk); border-radius: 4px; padding: 10px 14px; margin-bottom: 14px; }
+.big { font: 600 24px/1.3 var(--mono); }
+.hotc { color: var(--hot); font-weight: 600; } .keyc { color: var(--key); font-weight: 600; } .okc { color: var(--ok); font-weight: 600; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px 20px; margin-bottom: 14px; }
+.stats span { display: block; color: var(--dim); font-size: 14px; }
+.bars > div { display: grid; grid-template-columns: var(--name, 3.2em) minmax(0, 1fr) 4.2em; align-items: center; gap: 10px; font-size: 15px; line-height: 1.6; }
+.bars .track { height: 12px; background: var(--sunk); border-radius: 2px; overflow: hidden; }
+.bars .track i { display: block; height: 100%; background: var(--wire); }
+.bars .hot .track i { background: var(--hot-fill); }
+.bars .hot span:first-child { color: var(--hot); font-weight: 600; }
+.bars > div[data-pick] { cursor: pointer; }
+/* 문제 */
+.quiz { background: var(--panel); border: 2px solid var(--ink); border-radius: 10px; padding: 20px 24px 22px; margin: 20px 0; }
+.quiz.solved { border-color: var(--ok); }
+.q-head { display: flex; justify-content: space-between; gap: 12px; }
+.q-state { color: var(--ok); font-weight: 600; font-size: 15px; }
+.q-text { margin: 4px 0 12px; }
+.q-text table { margin: 10px 0 0; }
+.q-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.q-row input { flex: 0 1 230px; }
+.q-choices label { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; cursor: pointer; }
+.q-choices .q-row { margin-top: 10px; }
+.q-msg { margin: 0 !important; }
+.q-msg:not(:empty) { margin-top: 12px !important; }
+.q-msg.ok { color: var(--ok); font-weight: 600; } .q-msg.no { color: var(--bad); }
+.q-sol { margin-top: 14px; padding: 14px 18px; background: var(--soft); border-radius: 8px; }
+.drill-score { color: var(--dim); font-size: 15px; }
+
+.files { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 0; list-style: none; }
+/* 단계별 풀이 */
+.q-sol > p { margin: 0 0 8px; }
+.q-sol ol { margin: 0; padding-left: 1.5em; }
+.q-sol li { margin: 0 0 10px; }
+.q-sol li:last-child { margin-bottom: 2px; }
+.q-sol table { display: block; overflow-x: auto; width: fit-content; max-width: 100%; margin: 8px 0 4px; overflow-wrap: normal; word-break: keep-all; }
+@media (max-width: 600px) { .q-sol th, .q-sol td { padding-right: 10px; font-size: 15px; } }
+.q-sol .calc { display: block; width: fit-content; margin: 6px 0; padding: 6px 12px; background: var(--panel); border-radius: 3px; font-family: var(--mono); white-space: pre; }
+.q-msg.no { background: var(--bad-soft); border-radius: 8px; padding: 8px 14px; }
+.lab th, .lab td { border-color: var(--sunk); }
+@media (max-width: 600px) {
+  .lab, .quiz { padding: 16px; }
+  .slider { grid-template-columns: 1fr auto; } .slider input { grid-column: 1 / -1; grid-row: 2; }
+}

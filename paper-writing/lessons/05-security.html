@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5강. 보안 논문의 기준 | 논문 작성법</title>
+<script src="../../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-subject="paper-writing" data-lesson="5">
+<main>
+  <header class="lesson-head">
+    <h1><span>5강</span> 보안 논문의 기준</h1>
+    <p class="lead">명료한 글만으로는 보안 논문이 되지 않습니다. <b>심사자는 무엇을 더 볼까요?</b> 학회의 공고와 연구자들의 조언에서 암호학, 디지털포렌식, AI 보안의 기준을 찾습니다.</p>
+  </header>
+
+  <section id="venue">
+    <h2>1. 학회가 보는 것</h2>
+<p><a href="https://www.usenix.org/conference/usenixsecurity27/call-for-papers">USENIX Security '27</a>은 독창성, 관련성, 과학적 엄밀성, 정확성, 명료성으로 논문을 심사합니다. 명료성은 4강까지 배운 기준과 겹치고, 나머지는 분야 지식이 필요합니다.</p>
+<ul>
+<li><b>Open Science 부록:</b> 모든 투고에 필요합니다.</li>
+<li><b>윤리 부록:</b> 강하게 권장하며, 윤리 문제로 논문을 거절할 수 있습니다.</li>
+<li><b>AI 도구:</b> 쓸 수 있지만 사용 내역을 밝혀야 합니다. 허위 참고문헌은 부정행위로 봅니다.</li>
+</ul>
+<div class="note"><p>학회 규정은 해마다 바뀝니다. 투고 전에 해당 연도의 공고를 다시 확인하세요.</p></div>
+  </section>
+
+  <section id="threat">
+    <h2>2. 위협 모델</h2>
+<p>보안 주장은 공격자를 정하지 않으면 뜻이 없습니다. <button type="button" class="term" data-t="threat">위협 모델</button>은 세 가지를 밝힙니다.</p>
+<div class="scroll"><table>
+<tr><th>항목</th><th>질문</th><th>예</th></tr>
+<tr><td>목표</td><td>무엇을 이루면 공격이 성공인가</td><td>악성 파일을 정상으로 분류하게 만든다</td></tr>
+<tr><td>지식</td><td>무엇을 알고 있는가</td><td>탐지기의 구조는 알지만 학습 데이터는 모른다</td></tr>
+<tr><td>능력</td><td>무엇을 할 수 있는가</td><td>파일의 동작을 유지하는 범위에서 바이트를 바꾼다</td></tr>
+</table></div>
+<p>디지털포렌식에서는 증거를 어떤 상태에서 얻었는지가 비슷한 역할을 합니다. 전원이 켜져 있었나, 잠금은 풀려 있었나, 관리자 권한이 있었나를 밝힙니다.</p>
+<div data-quiz="p5-threat"></div>
+  </section>
+
+  <section id="crypto">
+    <h2>3. 암호학</h2>
+<p>아래 기준은 기관 지침이 아니라 암호학 연구자 개인의 조언입니다.</p>
+<ul>
+<li><b>세부보다 구조가 먼저입니다.</b> 구성이나 증명의 전체 흐름을 설명한 뒤 세부로 들어갑니다 (<a href="https://people.csail.mit.edu/shaih/pubs/writing-clearly.html">Shai Halevi</a>).</li>
+<li><b>기호를 아낍니다.</b> 서론에서는 평이한 말을 먼저 쓰고, 본문의 모든 기호는 설명합니다 (같은 글).</li>
+<li><b>새로움이 어디 있는지 밝힙니다.</b> 선행 연구와 무엇이 다른지 분명히 합니다. 실패한 대안을 설명하면 설계가 임의로 보이지 않습니다 (<a href="https://www.cs.umd.edu/~kaptchuk/blog/post/reviewing-reflections.html">Gabe Kaptchuk</a>).</li>
+<li><b>목표와 평가를 맞춥니다.</b> 큰 시스템을 동기로 내세우고 하위 프로토콜 하나만 평가하지 않습니다 (같은 글).</li>
+</ul>
+  </section>
+
+  <section id="forensics">
+    <h2>4. 디지털포렌식</h2>
+<p><a href="https://dfrws.org/submission-criteria/">DFRWS의 투고 기준</a>이 가장 직접적인 잣대입니다.</p>
+<ul>
+<li>새 분석 방법은 실제 수사를 대표하는 데이터셋으로 평가합니다.</li>
+<li>기존 방법보다 무엇이 나아졌는지 명확히 보입니다.</li>
+<li>포렌식 질문을 다뤄야 합니다. 범용 데이터 분석 방법은 범위 밖이며 심사 없이 거절됩니다.</li>
+<li>다른 연구자가 시험할 수 있도록 오픈소스 구현을 권장합니다.</li>
+</ul>
+  </section>
+
+  <section id="ai">
+    <h2>5. AI 보안의 열 가지 함정</h2>
+<p><a href="https://arxiv.org/pdf/2010.09470">Arp 등(USENIX Security 2022)</a>은 최상위 보안 학회의 머신러닝 논문 30편을 검토해 함정 10가지를 정리했습니다. 모든 논문에서 세 가지 이상이 나왔습니다. 좋은 학회의 논문도 비판적으로 읽어야 하는 이유입니다.</p>
+<div class="scroll"><table>
+<tr><th>단계</th><th>함정</th><th>확인할 질문</th></tr>
+<tr><td rowspan="2">데이터 수집</td><td>표본 편향</td><td>데이터가 실제 문제의 분포를 대표하는가</td></tr>
+<tr><td>부정확한 레이블</td><td>정답 표시를 믿을 수 있고 시간이 지나도 그대로인가</td></tr>
+<tr><td rowspan="3">설계와 학습</td><td><button type="button" class="term" data-t="snooping">데이터 스누핑</button></td><td>실제로는 얻을 수 없는 정보로 학습하지 않았는가</td></tr>
+<tr><td>허위 상관</td><td>보안과 상관없는 흔적을 배우지 않았는가</td></tr>
+<tr><td>편향된 파라미터 선택</td><td>임계값을 시험 데이터로 정하지 않았는가</td></tr>
+<tr><td rowspan="3">성능 평가</td><td>부적절한 <button type="button" class="term" data-t="baseline">비교 대상</button></td><td>단순한 방법이나 머신러닝이 아닌 방법과도 비교했는가</td></tr>
+<tr><td>부적절한 지표</td><td>지표가 실제 쓰임에 맞는가</td></tr>
+<tr><td><button type="button" class="term" data-t="baserate">기저율</button> 오류</td><td>악성이 드물다는 점을 고려해 해석했는가</td></tr>
+<tr><td rowspan="2">배포와 운영</td><td>실험실에만 머문 평가</td><td>실제 환경의 제약을 다뤘는가</td></tr>
+<tr><td>부적절한 위협 모델</td><td>탐지기 자체를 노리는 공격을 고려했는가</td></tr>
+</table></div>
+<div data-quiz="p5-snoop"></div>
+<h3>기저율 오류를 직접 보기</h3>
+<p>악성 파일은 전체에서 드뭅니다. 그래서 오탐률이 낮아 보여도 경보의 대부분이 가짜일 수 있습니다. 값을 바꿔 보세요.</p>
+<div id="tool-baserate"></div>
+<div data-quiz="p5-base"></div>
+<h3>공격과 방어를 다룬다면</h3>
+<p><a href="https://ar5iv.labs.arxiv.org/html/1902.06705">Carlini 등의 평가 지침</a>을 함께 봅니다. 공격자의 목표, 지식, 능력을 정확히 밝히고, 방어 방식을 아는 <button type="button" class="term" data-t="adaptive">적응형 공격</button>으로 평가하라는 것이 핵심입니다.</p>
+  </section>
+
+  <section id="practice">
+    <h2>6. 연습 문제</h2><div data-quiz="p5-1" data-title="문제 1"></div><div data-quiz="p5-2" data-title="문제 2"></div><div data-quiz="p5-3" data-title="문제 3"></div>
+  </section>
+</main>
+<script src="../../assets/js/boot.js"></script>
+</body>
+</html>

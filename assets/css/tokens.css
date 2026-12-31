@@ -1,0 +1,27 @@
+/* 글꼴과 색. 분야마다 다른 색은 [data-subject]에서 정한다.
+   --field 분야의 넓은 색면 / --key 링크와 조작 / --hot 강조(암호 분석에서는 차분이 있는 곳) / --ok 정답 / --bad 오답 */
+@font-face { font-family: Pretendard; src: url(../fonts/PretendardVariable.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0-2294, U+2296-10FFFF; /* ⊕는 너무 크게 그려져서 아래 Operator로 대신한다 */ }
+@font-face { font-family: 'IBM Plex Mono'; src: url(../fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url(../fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: Operator; src: local('Cambria Math'), local('CambriaMath'), local('STIX Two Math'), local('DejaVu Sans'); unicode-range: U+2295; }
+:root {
+  color-scheme: light;
+  --bg: #fff; --panel: #fff; --soft: #f1f4f3; --sunk: #e2e8e6; --line: #d5dcda; --ink: #131a19; --dim: #56635f;
+  --field: #131a19; --on-field: #fff; --field-dim: #c3cdca; --field-deep: #26302e;
+  --key: #0b5a63; --key-soft: #d9eced; --on-key: #fff;
+  --hot: #b8400a; --hot-fill: #ff7a2f; --hot-soft: #ffe3d1;
+  --ok: #14713f; --ok-soft: #d8f1e2; --bad: #b3203a; --bad-soft: #fbe3e7; --wire: #b3c0bc;
+  --sans: Operator, Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', Consolas, Menlo, Pretendard, 'Malgun Gothic', monospace;
+  --bar: 60px; --gutter: clamp(16px, 4vw, 56px); --wide: max(var(--gutter), calc((100% - 1240px) / 2));
+}
+[data-subject=cryptoanalysis] { --field: #07434b; --on-field: #fff; --field-dim: #b4d6d8; --field-deep: #0c5963; }
+[data-subject=paper-writing] { --field: #ffcfc7; --on-field: #2b0d14; --field-dim: #6d3540; --field-deep: #ffb9ae; --key: #a01238; --key-soft: #ffe4df; --soft: #f7f3f2; --sunk: #ece4e2; --line: #e0d7d5; }
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #111615; --panel: #1b2221; --soft: #19201f; --sunk: #27302e; --line: #35403d; --ink: #e8eeec; --dim: #9fada9;
+  --key: #7fd0d6; --key-soft: #173c40; --on-key: #0b1514;
+  --hot: #ffa566; --hot-fill: #f5833c; --hot-soft: #45291a;
+  --ok: #74d6a0; --ok-soft: #173a29; --bad: #ff9aa9; --bad-soft: #45202a; --wire: #47534f;
+}
+:root[data-theme=dark] [data-subject=paper-writing] { --field: #54162a; --on-field: #ffe9e5; --field-dim: #eab5b4; --field-deep: #6d2238; --key: #ffa3b1; --key-soft: #4a1c2a; --soft: #1f1a1b; --sunk: #302728; --line: #433638; }

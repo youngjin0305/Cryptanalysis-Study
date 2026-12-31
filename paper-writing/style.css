@@ -1,0 +1,27 @@
+/* 논문 작성법에서만 쓰는 화면: 예문 비교, 원고 그림, 점검 목록, 채점표 */
+.pair { margin: 0; display: grid; gap: 12px; }
+.pair > div { background: var(--soft); border-radius: 10px; padding: 16px 20px; line-height: 1.6; }
+.pair b { display: block; font-size: 15px; color: var(--dim); }
+.pair .good { background: var(--ok-soft); }
+.pair .good b { color: var(--ok); }
+section .pair { margin: 0 0 1.2em; }
+textarea { font: inherit; font-size: 16px; line-height: 1.6; color: inherit; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: .5em .7em; resize: vertical; }
+.checks { list-style: none; padding: 0; margin: 0; }
+.checks label { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; cursor: pointer; }
+.checks input { accent-color: var(--key); flex: none; }
+.checks input:checked + span { color: var(--dim); text-decoration: line-through; }
+.checks small { display: block; color: var(--dim); font-size: 15px; }
+.rubric-item { border-top: 1px solid var(--line); padding: 14px 0; }
+.rubric-item > p { margin: 0 0 8px; }
+.rubric-item .chips { margin-bottom: 8px; }
+.rubric-item textarea { min-height: 0; }
+.sheet-name { flex: 1 1 260px; }
+.sheet-name input { width: 100%; font-family: var(--sans); }
+
+/* 분야 첫 화면의 원고 */
+.sheet { background: #fff; color: #1c1719; padding: clamp(24px, 3.4vw, 48px); box-shadow: 0 2px 0 #e59c92, 0 26px 50px -18px rgb(110 20 40 / .45); transform: rotate(-1.2deg); font-size: clamp(17px, 1.6vw, 21px); line-height: 2; }
+.sheet h2 { font-size: 1.25em; font-weight: 800; margin-bottom: 10px; }
+.sheet p { margin: 0; font-size: inherit; max-width: none; }
+.sheet del { text-decoration: line-through 2.5px #cf1239; color: #8b7d80; }
+.sheet ins { text-decoration: none; color: #cf1239; font-weight: 700; }
+.sheet aside { margin-top: 18px; padding-top: 10px; border-top: 1px solid #ead9d6; color: #cf1239; font-size: .85em; line-height: 1.7; }
