@@ -1,4 +1,4 @@
-/* 강의 목록. 새 강의를 쓰면 여기에 file, sections, problems를 채우고 lessons/에 HTML을 추가한다. */
+/* 암호 분석 분야의 강의 목록. 새 강의를 쓰면 여기에 file, sections, problems를 채우고 lessons/에 HTML을 추가한다. */
 const COURSE = [
   {
     no: 1, title: '차분, DDT, 차분 경로', goal: '경로를 찾고 확률을 계산한다', file: '01-differential.html',
@@ -76,4 +76,10 @@ const TERMS = {
   chosen: ['선택 평문 공격', '공격자가 원하는 평문을 골라 그 암호문을 얻을 수 있다고 가정하는 공격.'],
   known: ['알려진 평문 공격', '평문을 고를 수는 없고, 주어진 평문과 암호문 쌍만 쓸 수 있다고 가정하는 공격.'],
   feistel: ['Feistel 구조', '블록을 반으로 나누고, 한쪽으로 계산한 F 값을 다른 쪽에 XOR하는 구조.'],
+};
+
+/* 분야 등록. prefix는 이 분야의 문제 id 첫 글자, last는 마지막으로 본 강의를 저장하는 이름이다 */
+(window.SUBJECTS ||= {}).crypto = {
+  name: '암호 분석', desc: '차분 분석을 10강으로 나눠 정리했습니다. 값을 직접 바꿔 보며 공격을 따라갑니다.',
+  home: 'cryptanalysis.html', dir: 'lessons/', prefix: 'l', last: 'last', course: COURSE, terms: TERMS,
 };

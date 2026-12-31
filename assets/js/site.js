@@ -12,18 +12,27 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 const $ = (sel, root = document) => root.querySelector(sel);
 
+/* 지금 보는 분야. body의 data-subject가 없으면 암호 분석이고, 모든 분야를 모은 첫 화면(hub)에서는 undefined다 */
+const SUBJECT = SUBJECTS[document.body.dataset.subject || 'crypto'];
+
 /* ---------- 저장 (이 브라우저의 localStorage) ---------- */
 const Store = (() => {
   const KEY = 'cryptanalysis-study';
   let data = {};
   try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* 저장소를 못 쓰면 이번 방문 동안만 기억한다 */ }
-  data.solved ||= {}; data.drills ||= {};
+  data.solved ||= {}; data.drills ||= {}; data.notes ||= {};
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* 위와 같음 */ } };
   return {
     data, save,
     solve(id) { if (data.solved[id]) return; data.solved[id] = 1; save(); document.dispatchEvent(new CustomEvent('progress')); },
     count: (lesson) => (lesson.problems || []).filter((id) => data.solved[id]).length,
-    reset() { data.solved = {}; data.drills = {}; delete data.last; save(); },
+    note(id, v) { data.notes[id] = v; save(); },
+    // 한 분야의 기록만 지운다
+    reset(s) {
+      const mine = new RegExp(`^${s.prefix}\\d`);
+      for (const box of [data.solved, data.drills, data.notes]) for (const id of Object.keys(box)) if (mine.test(id)) delete box[id];
+      delete data[s.last]; save();
+    },
   };
 })();
 
@@ -31,8 +40,10 @@ const Store = (() => {
 const Site = (() => {
   const no = Number(document.body.dataset.lesson) || 0;
   const root = no ? '../' : '';
-  const lesson = COURSE.find((l) => l.no === no);
-  const href = (l) => `${root}lessons/${l.file}`;
+  const course = SUBJECT ? SUBJECT.course : [];
+  const lesson = course.find((l) => l.no === no);
+  const href = (l, s = SUBJECT) => `${root}${s.dir}${l.file}`;
+  const home = SUBJECT && `${root}${SUBJECT.home}`;
 
   function cells(l) {
     const box = el('span', { class: 'cells' });
@@ -60,9 +71,11 @@ const Site = (() => {
     } }, '목차');
     document.body.prepend(el('header', { class: 'top' },
       menu || null,
-      el('a', { class: 'brand', href: `${root}index.html` }, '암호 분석 공부'),
-      el('nav', { class: 'top-nav', 'aria-label': '강의 바로 가기' },
-        COURSE.filter((l) => l.file).map((l) => el('a', { href: href(l), 'aria-current': l.no === no ? 'page' : null, title: l.title }, `${l.no}강`))),
+      el('a', { class: 'brand', href: `${root}index.html` }, '통합 학습'),
+      SUBJECT ? el('a', { class: 'subject', href: home }, SUBJECT.name) : null,
+      el('nav', { class: 'top-nav', 'aria-label': SUBJECT ? '강의 바로 가기' : '분야 바로 가기' },
+        SUBJECT ? null : Object.values(SUBJECTS).map((s) => el('a', { href: s.home }, s.name)),
+        course.filter((l) => l.file).map((l) => el('a', { href: href(l), 'aria-current': l.no === no ? 'page' : null, title: l.title }, `${l.no}강`))),
       themeBtn));
     // 좁은 화면에서는 지금 강의가 보이도록 메뉴를 옆으로 민다
     const nav = $('.top-nav'), cur = $('[aria-current]', nav);
@@ -72,8 +85,9 @@ const Site = (() => {
   function sidebar() {
     const links = [];
     const side = el('aside', { id: 'sidebar', class: 'side' },
-      el('a', { class: 'side-home', href: `${root}index.html` }, '전체 로드맵'),
-      el('ol', {}, COURSE.map((l) => {
+      el('a', { class: 'side-home', href: `${root}index.html` }, '모든 분야'),
+      el('a', { class: 'side-home', href: home }, `${SUBJECT.name} 로드맵`),
+      el('ol', {}, course.map((l) => {
         if (!l.file) return el('li', { class: 'off' }, el('span', { class: 'n' }, String(l.no)), el('span', {}, l.title));
         const item = el('li', { class: l.no === no ? 'cur' : '' },
           el('a', { href: href(l) }, el('span', { class: 'n' }, String(l.no)), el('span', {}, l.title, cells(l))));
@@ -86,7 +100,7 @@ const Site = (() => {
         }
         return item;
       })),
-      COURSE.every((l) => l.file) ? null : el('p', { class: 'side-note' }, '회색 강의는 아직 내용이 없습니다.'));
+      course.every((l) => l.file) ? null : el('p', { class: 'side-note' }, '회색 강의는 아직 내용이 없습니다.'));
     $('main').before(side);
     // 지금 읽는 절 표시
     const mark = () => {
@@ -100,10 +114,10 @@ const Site = (() => {
   }
 
   function pager() {
-    const open = COURSE.filter((l) => l.file);
+    const open = course.filter((l) => l.file);
     const i = open.indexOf(lesson);
     const link = (l, dir) => l ? el('a', { href: href(l), class: dir }, el('small', {}, dir === 'prev' ? '이전 강의' : '다음 강의'), `${l.no}강. ${l.title}`)
-      : el('a', { href: `${root}index.html`, class: dir }, el('small', {}, '목록'), '전체 로드맵');
+      : el('a', { href: home, class: dir }, el('small', {}, '목록'), `${SUBJECT.name} 로드맵`);
     $('main').append(el('nav', { class: 'pager', 'aria-label': '이전, 다음 강의' }, link(open[i - 1], 'prev'), link(open[i + 1], 'next')));
   }
 
@@ -115,7 +129,7 @@ const Site = (() => {
       const same = tip && tip.owner === b;
       close();
       if (!b || same) return;
-      const [name, text] = TERMS[b.dataset.t];
+      const [name, text] = SUBJECT.terms[b.dataset.t];
       tip = el('div', { class: 'tip', role: 'status' }, el('b', {}, name), el('span', {}, text));
       tip.owner = b;
       document.body.append(tip);
@@ -129,7 +143,7 @@ const Site = (() => {
   function start() {
     header();
     if (!lesson) return;
-    Store.data.last = no; Store.save();
+    Store.data[SUBJECT.last] = no; Store.save();
     $('.meta').append(cells(lesson));
     sidebar(); pager(); terms();
     // 목차를 만들며 본문이 밀리므로 주소의 절로 다시 맞춘다
