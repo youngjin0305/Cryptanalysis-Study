@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2강. 균일 양자화의 원리 | AI 모델 양자화</title>
+<script src="../../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-subject="ai-quantization" data-lesson="2">
+<main>
+  <header class="lesson-head">
+    <h1><span>2강</span> 균일 양자화의 원리</h1>
+    <p class="lead">거의 모든 양자화 기법의 바탕은 실수를 같은 간격의 정수 격자에 놓는 균일 양자화입니다. 이 강의에서는 격자를 정하는 두 값(scale, zero-point), 그로 인해 생기는 두 오차(반올림, 클리핑), 그리고 양자화한 값으로 실제 행렬곱을 하는 방법까지 봅니다. 뒤의 모든 강의가 이 식을 씁니다.</p>
+  </header>
+
+  <section id="map">
+    <h2>1. 실수를 정수 격자에 놓기</h2>
+    <p>b비트 정수는 2<sup>b</sup>개 값을 가집니다. 실수 x를 이 중 하나로 바꾸려면, 정수 한 칸이 실수로 얼마인지(<button type="button" class="term" data-t="scale">scale</button> s)와 실수 0이 어느 정수에 놓이는지(<button type="button" class="term" data-t="zp">zero-point</button> z)를 정해야 합니다.</p>
+    <div class="eq"><math display="block"><mi>q</mi><mo>=</mo><mi>clamp</mi><mo>(</mo><mi>round</mi><mo>(</mo><mi>x</mi><mo>/</mo><mi>s</mi><mo>)</mo><mo>+</mo><mi>z</mi><mo>,</mo><msub><mi>q</mi><mi>min</mi></msub><mo>,</mo><msub><mi>q</mi><mi>max</mi></msub><mo>)</mo><mspace width="2em"/><mover><mi>x</mi><mo>^</mo></mover><mo>=</mo><mi>s</mi><mo>(</mo><mi>q</mi><mo>−</mo><mi>z</mi><mo>)</mo></math></div>
+    <p>q를 만드는 것이 양자화, x̂으로 되돌리는 것이 역양자화입니다. 정수 q만 저장하고, s와 z는 여러 값이 함께 씁니다. clamp는 정수 범위를 벗어난 값을 끝값으로 자르는 것입니다. 오차 x − x̂은 두 가지에서 생깁니다. 범위 안의 값은 <b>반올림</b> 때문에 최대 s/2만큼 틀리고, 범위 밖의 값은 <b>잘려서</b> 훨씬 크게 틀릴 수 있습니다.</p>
+    <p>예를 들어 x = [−1.5, −0.2, 0, 0.4, 2.7]을 4비트 대칭 양자화하면 s = 2.7 / 7 ≈ 0.386이고, 정수는 [−4, −1, 0, 1, 7], 복원값은 [−1.543, −0.386, 0, 0.386, 2.7]입니다. −0.2가 −0.386이 되었으니 작은 값의 상대 오차가 큽니다.</p>
+    <div data-quiz="q2-scale"></div>
+  </section>
+
+  <section id="sym">
+    <h2>2. 대칭과 비대칭</h2>
+    <p><b>대칭 양자화</b>는 z = 0으로 두고 범위를 [−c, c]로 잡습니다. 흔히 c = max|x|, s = c / (2<sup>b−1</sup> − 1)입니다. INT8이라면 −127~127을 쓰고 −128은 비워 둡니다. 0이 정확히 0으로 남고 계산이 단순해서 가중치에 주로 씁니다.</p>
+    <p><b>비대칭 양자화</b>는 범위 [min, max] 전체를 정수 0~2<sup>b</sup> − 1에 놓습니다.</p>
+    <div class="eq"><math display="block"><mi>s</mi><mo>=</mo><mfrac><mrow><mi>max</mi><mo>−</mo><mi>min</mi></mrow><mrow><msup><mn>2</mn><mi>b</mi></msup><mo>−</mo><mn>1</mn></mrow></mfrac><mspace width="2em"/><mi>z</mi><mo>=</mo><mi>round</mi><mo>(</mo><mo>−</mo><mi>min</mi><mo>/</mo><mi>s</mi><mo>)</mo></math></div>
+    <p>z를 정수로 반올림하는 이유는 실수 0이 격자에 정확히 있어야 하기 때문입니다. 패딩이나 ReLU가 만든 0이 조금이라도 틀리면 그 오차가 모든 곳에 쌓입니다.</p>
+    <p>값이 한쪽으로 치우친 경우 차이가 큽니다. ReLU 출력은 모두 0 이상이라 대칭 양자화를 쓰면 음수 쪽 정수 절반을 버리게 됩니다. 실습 코드 [3]에서 4비트로 재면 MSE가 대칭 0.0386, 비대칭 0.0084로 4배 넘게 차이 납니다.</p>
+    <div data-quiz="q2-zp"></div>
+  </section>
+
+  <section id="noise">
+    <h2>3. 반올림 오차의 크기</h2>
+    <p>범위 안의 값이 고르게 퍼져 있으면, 반올림 오차는 [−s/2, s/2]에 균등하게 퍼진다고 볼 수 있습니다. 균등분포의 분산은 (구간 길이)² / 12이므로 반올림 오차의 평균 제곱은 다음과 같습니다.</p>
+    <div class="eq"><math display="block"><mi>E</mi><mo>[</mo><mo>(</mo><mi>x</mi><mo>−</mo><mover><mi>x</mi><mo>^</mo></mover><msup><mo>)</mo><mn>2</mn></msup><mo>]</mo><mo>≈</mo><mfrac><msup><mi>s</mi><mn>2</mn></msup><mn>12</mn></mfrac></math></div>
+    <p>비트를 하나 늘리면 같은 범위를 두 배 많은 칸으로 나누므로 s가 절반, 오차의 평균 제곱은 4분의 1이 됩니다. 신호 대 잡음비(SQNR)로는 10 log₁₀ 4 ≈ 6.02 dB씩 좋아집니다. 실습 코드 [2]에서 균등분포를 재면 4, 6, 8비트가 22.9, 35.8, 48.1 dB로 2비트마다 약 12 dB씩 오릅니다.</p>
+    <p>이 식은 두 가지를 알려 줍니다. 오차를 줄이려면 비트를 늘리거나 <b>s를 줄여야</b> 합니다. 그리고 s는 범위를 칸 수로 나눈 값이므로, 범위를 좁게 잡으면 s가 작아집니다. 범위를 좁히는 대가가 다음 절의 클리핑입니다.</p>
+    <div data-quiz="q2-noise"></div>
+  </section>
+
+  <section id="clip">
+    <h2>4. 클리핑: 범위와 해상도의 교환</h2>
+    <p>가중치와 활성값은 대부분 0 근처에 몰려 있고 큰 값은 드문 종 모양 분포입니다. 범위를 최댓값까지 잡으면 드문 큰 값 몇 개 때문에 s가 커져, 대부분의 값이 거친 격자에서 반올림됩니다. 범위를 좁게 잡고 바깥 값을 <button type="button" class="term" data-t="clip">클리핑</button>하면 대부분의 값은 정밀해지지만 잘린 값은 크게 틀립니다.</p>
+    <p>그래서 전체 오차를 가장 작게 하는 클리핑 값 c가 중간 어딘가에 있습니다. 실습 코드 [4]에서 4비트로 재면 다음과 같습니다(표준편차 1).</p>
+<div class="scroll"><table>
+  <tr><th>분포</th><th class="m">최댓값으로 자를 때</th><th class="m">가장 좋은 c</th><th class="m">MSE 비교</th></tr>
+  <tr><td>정규분포</td><td class="m">c = 4.42</td><td class="m">c ≈ 2.47</td><td class="m">0.0332 → 0.0128</td></tr>
+  <tr><td>라플라스</td><td class="m">c = 9.03</td><td class="m">c ≈ 3.41</td><td class="m">0.1261 → 0.0275</td></tr>
+</table></div>
+    <p>꼬리가 두꺼운 분포일수록 최댓값이 멀리 있어 클리핑의 이득이 큽니다. 최댓값은 표본이 많을수록 커지므로, 최댓값으로 범위를 잡으면 데이터가 많을수록 오히려 나빠진다는 점도 기억해 두세요. 실제로는 보정 데이터에서 MSE를 최소로 하는 c를 찾거나, 백분위수(예: 99.99%)로 정하거나, 분포의 꼴을 가정해 식으로 구합니다(ACIQ, Banner 등 2019). 아래 도구로 직접 확인해 보세요.</p>
+    <div id="lab-quant"></div>
+    <div data-quiz="q2-clip"></div>
+  </section>
+
+  <section id="int">
+    <h2>5. 정수만으로 행렬곱하기</h2>
+    <p>양자화의 속도 이득을 얻으려면 역양자화하지 않고 정수끼리 곱해야 합니다. 대칭 양자화에서 x<sub>k</sub> ≈ s<sub>x</sub>q<sub>x,k</sub>, w<sub>k</sub> ≈ s<sub>w</sub>q<sub>w,k</sub>이면 내적은 다음과 같습니다.</p>
+    <div class="eq"><math display="block"><mi>y</mi><mo>=</mo><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>x</mi><mi>k</mi></msub><msub><mi>w</mi><mi>k</mi></msub><mo>≈</mo><msub><mi>s</mi><mi>x</mi></msub><msub><mi>s</mi><mi>w</mi></msub><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>q</mi><mrow><mi>x</mi><mo>,</mo><mi>k</mi></mrow></msub><msub><mi>q</mi><mrow><mi>w</mi><mo>,</mo><mi>k</mi></mrow></msub></math></div>
+    <p>합 부분은 정수 곱셈과 덧셈뿐입니다. INT8끼리 곱하면 최대 127 × 127 = 16,129이고, 이를 수천 개 더하므로 합은 32비트 정수(INT32)에 모읍니다. 마지막에 실수 s<sub>x</sub>s<sub>w</sub>를 한 번 곱합니다. 다음 층도 정수로 계산하려면 결과를 다시 양자화해야 하는데, Jacob 등(CVPR 2018)은 이 배율 s<sub>x</sub>s<sub>w</sub>/s<sub>y</sub>를 정수 곱셈과 비트 이동으로 바꿔 실수 연산 없이 끝냈습니다. 휴대폰용 INT8 추론의 표준이 된 방법입니다.</p>
+    <p>여기서 중요한 제약이 나옵니다. <b>scale이 합을 도는 첨자 k에 따라 달라지면 합 밖으로 꺼낼 수 없습니다.</b> 그래서 가중치는 출력 채널마다 scale을 둘 수 있지만(k와 무관), 입력 채널 k마다 다른 scale을 두면 정수 합이 깨집니다. 3강의 세분도와 5강의 등가 변환이 모두 이 제약에서 출발합니다. 비대칭이면 (q<sub>x</sub> − z<sub>x</sub>)q<sub>w</sub> = q<sub>x</sub>q<sub>w</sub> − z<sub>x</sub>q<sub>w</sub>처럼 항이 늘어나는데, 둘째 항의 합 z<sub>x</sub>Σq<sub>w</sub>는 가중치만의 값이라 미리 계산해 둘 수 있습니다.</p>
+    <div id="lab-dot"></div>
+    <div data-quiz="q2-int"></div>
+  </section>
+
+  <section id="practice">
+    <h2>6. 연습 문제</h2>
+    <div data-quiz="q2-1" data-title="문제 1"></div>
+    <h3>코드로 구현하기</h3>
+    <p>lesson2_practice.py에서 대칭, 비대칭 양자화 함수를 채웁니다. 여기서 만든 함수를 정리한 qlib.py를 3강부터 불러 씁니다.</p>
+    <ul class="files"><li><a href="../code/lesson2_practice.py" download>lesson2_practice.py</a> (빈칸)</li><li><a href="../code/lesson2_solution.py" download>lesson2_solution.py</a> (풀이)</li><li><a href="../code/qlib.py" download>qlib.py</a> (3강부터 필요)</li></ul>
+    <div data-quiz="q2-code" data-title="실행 결과"></div>
+  </section>
+</main>
+<script src="../../assets/js/boot.js"></script>
+</body>
+</html>

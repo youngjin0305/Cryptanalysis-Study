@@ -1,0 +1,87 @@
+/* AI 모델 양자화에서만 쓰는 화면: 그래프, 행렬 칸, 수직선, 연표, 점검 목록 */
+.plot { display: block; width: 100%; height: auto; background: var(--panel); border-radius: 8px; margin-bottom: 12px; font: 400 12px var(--mono); }
+.plot text { fill: var(--dim); }
+.plot .axl { font-family: var(--sans); font-size: 13px; }
+.plot .grid { stroke: var(--sunk); }
+.plot .axis { stroke: var(--wire); }
+.plot .mark { stroke: var(--hot); stroke-dasharray: 4 3; }
+.plot .mark2 { stroke: var(--key); stroke-dasharray: 2 3; }
+.plot polyline { fill: none; stroke-width: 2.4; stroke-linejoin: round; }
+.plot .line { stroke: var(--key); fill: var(--key); }
+.plot polyline.line { fill: none; }
+.plot .hot { stroke: var(--hot-fill); fill: var(--hot-fill); }
+.plot polyline.hot { fill: none; }
+.plot .soft { stroke: var(--wire); fill: var(--wire); }
+.plot polyline.soft { fill: none; }
+.plot .ok { stroke: var(--ok); fill: var(--ok); }
+.plot polyline.ok { fill: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--dim); margin-bottom: 10px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+/* 행렬을 칸으로 그린다. 진할수록 절댓값이 크다 */
+.heat { display: grid; gap: 2px; margin-bottom: 12px; max-width: 560px; }
+.heat i { aspect-ratio: 1; border-radius: 2px; background: var(--key); }
+.heat i.hot { background: var(--hot-fill); }
+.heat i.sep { box-shadow: inset 2px 0 0 var(--ink); }
+.heat-cap { display: flex; justify-content: space-between; font-size: 14px; color: var(--dim); margin: -6px 0 12px; }
+
+/* 수직선 위의 표현 가능한 값 */
+.numline { position: relative; height: 46px; margin: 6px 8px 14px; border-bottom: 2px solid var(--wire); }
+.numline i { position: absolute; bottom: -7px; width: 2px; height: 14px; margin-left: -1px; background: var(--key); }
+.numline i.zero { background: var(--ink); height: 20px; bottom: -10px; }
+.numline span { position: absolute; top: 0; transform: translateX(-50%); font: 400 12px var(--mono); color: var(--dim); white-space: nowrap; }
+
+.wordrow { display: grid; grid-template-columns: 3.4em auto minmax(7em, 1fr); gap: 4px 12px; align-items: center; margin-bottom: 6px; }
+.wordrow > span:first-child { color: var(--dim); font-size: 15px; }
+.wordrow .mono { font-weight: 600; overflow-wrap: anywhere; }
+.bitcells { display: inline-flex; gap: 2px; font: 400 13px/22px var(--mono); }
+.bitcells i { font-style: normal; width: 15px; text-align: center; border-radius: 2px; background: var(--sunk); color: var(--dim); }
+.bitcells i.s { background: var(--hot-soft); color: var(--hot); }
+.bitcells i.e { background: var(--key-soft); color: var(--key); }
+.bitcells i.m { background: var(--ok-soft); color: var(--ok); }
+.bitcells i.on { font-weight: 700; }
+
+/* 연표 */
+.timeline { list-style: none; padding: 0; margin: 0 0 1.2em; border-left: 3px solid var(--line); }
+.timeline li { position: relative; padding: 0 0 18px 22px; margin: 0; }
+.timeline li::before { content: ''; position: absolute; left: -8px; top: 8px; width: 13px; height: 13px; border-radius: 50%; background: var(--bg); border: 3px solid var(--key); }
+.timeline b { display: block; }
+.timeline small { color: var(--dim); font-size: 15px; }
+.timeline .tag { display: inline-block; margin-right: 8px; padding: 0 7px; border-radius: 4px; font-size: 13px; font-weight: 700; background: var(--sunk); color: var(--dim); }
+.timeline .tag.k { background: var(--key-soft); color: var(--key); }
+.timeline .tag.h { background: var(--hot-soft); color: var(--hot); }
+.timeline .tag.o { background: var(--ok-soft); color: var(--ok); }
+
+/* 점검 목록과 메모 */
+textarea { font: inherit; font-size: 16px; line-height: 1.6; color: inherit; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .5em .7em; resize: vertical; }
+.checks { list-style: none; padding: 0; margin: 0 0 1em; }
+.checks label { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; cursor: pointer; }
+.checks input { accent-color: var(--key); flex: none; }
+.checks input:checked + span { color: var(--dim); text-decoration: line-through; }
+.checks small { display: block; color: var(--dim); font-size: 15px; }
+.big.ok { color: var(--ok); } .big.bad { color: var(--bad); }
+
+/* 분야 첫 화면의 가중치 크기 그림 */
+.mem-chart { background: var(--field-deep); border-radius: 12px; padding: clamp(18px, 3vw, 32px); }
+.mem-row { display: grid; grid-template-columns: 8.4em 1fr; gap: 12px; align-items: center; margin-bottom: 12px; }
+.mem-row b { font-size: 15px; font-weight: 600; }
+.mem-track { position: relative; height: 26px; background: rgb(255 255 255 / .08); border-radius: 3px; }
+.mem-track span { display: block; height: 100%; border-radius: 3px; background: #f2b84b; }
+.mem-track small { position: absolute; left: 8px; top: 0; font: 600 13px/26px var(--mono); color: var(--on-field); mix-blend-mode: normal; text-shadow: 0 0 4px rgb(0 0 0 / .5); }
+.mem-axis { margin: 14px 0 0; font-size: 14px; color: var(--field-dim); }
+@media (max-width: 760px) { .wordrow { grid-template-columns: 3.4em 1fr; } .wordrow .bitcells { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; } .bitcells i { width: 13px; font-size: 12px; } }
+@media (max-width: 600px) { .mem-row { grid-template-columns: 1fr; gap: 4px; } }
+.flipgrid { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; max-width: 460px; margin: 6px 0 8px; }
+.flipgrid i, .legend i[class^=flip-] { display: block; aspect-ratio: 1; border-radius: 2px; }
+.flip-ok { background: var(--ok-soft); border: 1px solid var(--ok); }
+.flip-bad { background: var(--sunk); border: 1px solid var(--line); }
+.flip-down { background: var(--bad); }
+.flip-up { background: var(--key); }
+.legend i[class^=flip-] { display: inline-block; width: 12px; height: 12px; }
+.bitcells button { font: inherit; width: 15px; padding: 0; border: 0; border-radius: 2px; cursor: pointer; background: var(--sunk); color: var(--dim); }
+.bitcells button.s { background: var(--hot-soft); color: var(--hot); }
+.bitcells button.e { background: var(--key-soft); color: var(--key); }
+.bitcells button.m { background: var(--ok-soft); color: var(--ok); }
+.bitcells button.on { font-weight: 700; }
+.bitcells button.flipped { outline: 2px solid var(--bad); outline-offset: 1px; }
+@media (max-width: 760px) { .bitcells button { width: 13px; font-size: 12px; } }

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8강. 발전 흐름과 평가 | AI 모델 양자화</title>
+<script src="../../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-subject="ai-quantization" data-lesson="8">
+<main>
+  <header class="lesson-head">
+    <h1><span>8강</span> 발전 흐름과 평가</h1>
+    <p class="lead">양자화 논문은 한 해에 수백 편씩 나옵니다. 하나씩 따라가면 길을 잃기 쉬우니 굵은 논문만 연도순으로 놓고 네 갈래로 묶습니다. 그리고 결과를 어떻게 재야 믿을 수 있는지, 논문을 읽을 때 무엇을 의심해야 하는지 정리합니다. 마지막 절에서 2026년 말 기준으로 어디까지 왔는지 봅니다.</p>
+  </header>
+
+  <section id="timeline">
+    <h2>1. 연구의 흐름</h2>
+    <p>색은 다음 절의 네 갈래를 뜻합니다.</p>
+    <div class="legend"><span><i style="background:var(--key-soft)"></i>가중치 오차와 표현</span><span><i style="background:var(--hot-soft)"></i>활성값과 변환</span><span><i style="background:var(--ok-soft)"></i>형식과 시스템</span><span><i style="background:var(--sunk)"></i>학습, 이론, 평가</span></div>
+    <ol class="timeline">
+      <li><b><span class="tag">학습</span>2016 · BinaryNet, XNOR-Net</b>가중치와 활성값을 ±1로 줄인 CNN. STE로 학습. 정확도 손실이 컸지만 극저비트의 출발점. <small><a href="https://arxiv.org/abs/1603.05279">arXiv 1603.05279</a></small></li>
+      <li><b><span class="tag o">시스템</span>2018 · Jacob 등 (CVPR)</b>정수만으로 하는 추론과 그 학습법. 휴대폰 INT8 추론의 표준. <small><a href="https://arxiv.org/abs/1712.05877">arXiv 1712.05877</a></small></li>
+      <li><b><span class="tag">학습</span>2020 · LSQ (ICLR)</b>scale을 학습하는 QAT. 3비트 ResNet이 실수 모델 수준. <small><a href="https://arxiv.org/abs/1902.08153">arXiv 1902.08153</a></small></li>
+      <li><b><span class="tag k">가중치</span>2020~2021 · AdaRound (ICML), BRECQ (ICLR)</b>반올림 방향과 블록 재구성을 학습하는 PTQ. CNN 4비트 PTQ. <small><a href="https://arxiv.org/abs/2004.10568">arXiv 2004.10568</a>, <a href="https://arxiv.org/abs/2102.05426">2102.05426</a></small></li>
+      <li><b><span class="tag">서베이</span>2021 · Nagel 등 백서, Gholami 등 서베이</b>LLM 이전 시대의 기초를 정리한 두 글. 기초를 다시 볼 때 좋다. <small><a href="https://arxiv.org/abs/2106.08295">arXiv 2106.08295</a>, <a href="https://arxiv.org/abs/2103.13630">2103.13630</a></small></li>
+      <li><b><span class="tag h">활성값</span>2022 · LLM.int8() (NeurIPS)</b>LLM 활성값의 이상치 채널을 보고하고 혼합 정밀도로 해결. <small><a href="https://arxiv.org/abs/2208.07339">arXiv 2208.07339</a></small></li>
+      <li><b><span class="tag o">형식</span>2022 · FP8 형식 (Micikevicius 등)</b>E4M3, E5M2 제안. 이후 GPU가 FP8 행렬곱을 지원. <small><a href="https://arxiv.org/abs/2209.05433">arXiv 2209.05433</a></small></li>
+      <li><b><span class="tag k">가중치</span>2023 · GPTQ (ICLR)</b>2차 근사 오차 보상으로 1,750억 파라미터 모델을 몇 시간 만에 3~4비트로. <small><a href="https://arxiv.org/abs/2210.17323">arXiv 2210.17323</a></small></li>
+      <li><b><span class="tag h">변환</span>2023 · SmoothQuant (ICML)</b>활성값의 어려움을 가중치로 옮겨 W8A8. <small><a href="https://arxiv.org/abs/2211.10438">arXiv 2211.10438</a></small></li>
+      <li><b><span class="tag">학습</span>2023 · QLoRA (NeurIPS)</b>NF4로 얼린 모델 위에 LoRA를 학습. 큰 모델 미세조정의 비용을 크게 낮춤. <small><a href="https://arxiv.org/abs/2305.14314">arXiv 2305.14314</a></small></li>
+      <li><b><span class="tag h">변환</span>2023 · QuIP (NeurIPS)</b>비간섭성을 만드는 회전으로 2비트 가중치. <small><a href="https://arxiv.org/abs/2307.13304">arXiv 2307.13304</a></small></li>
+      <li><b><span class="tag k">가중치</span>2024 · AWQ (MLSys), AQLM · QuIP# (ICML)</b>중요 채널 scale, 그리고 벡터 양자화(가산 코드북, E8 격자)로 2비트 LLM. <small><a href="https://arxiv.org/abs/2306.00978">arXiv 2306.00978</a>, <a href="https://arxiv.org/abs/2401.06118">2401.06118</a>, <a href="https://arxiv.org/abs/2402.04396">2402.04396</a></small></li>
+      <li><b><span class="tag o">시스템</span>2024 · KIVI (ICML)</b>키는 채널별, 값은 토큰별로 2비트 KV 캐시. <small><a href="https://arxiv.org/abs/2402.02750">arXiv 2402.02750</a></small></li>
+      <li><b><span class="tag h">변환</span>2024 · QuaRot (NeurIPS)</b>하다마르 회전으로 가중치, 활성값, KV 캐시를 모두 4비트로. <small><a href="https://arxiv.org/abs/2404.00456">arXiv 2404.00456</a></small></li>
+      <li><b><span class="tag">학습</span>2024~2025 · BitNet b1.58, 2B4T</b>처음부터 삼진 가중치로 학습한 LLM과 그 공개 모델. <small><a href="https://arxiv.org/abs/2402.17764">arXiv 2402.17764</a>, <a href="https://arxiv.org/abs/2504.12285">2504.12285</a></small></li>
+      <li><b><span class="tag h">변환</span>2025 · SpinQuant (ICLR)</b>회전 행렬을 학습. <small><a href="https://arxiv.org/abs/2405.16406">arXiv 2405.16406</a></small></li>
+      <li><b><span class="tag">이론</span>2025 · 정밀도의 스케일링 법칙 (ICLR), 저비트는 덜 학습된 모델에 유리 (ACL)</b>더 오래 학습한 모델일수록 PTQ 손실이 커진다는 보고. <small><a href="https://arxiv.org/abs/2411.04330">arXiv 2411.04330</a>, <a href="https://arxiv.org/abs/2411.17691">2411.17691</a></small></li>
+      <li><b><span class="tag o">형식</span>2025 · NVFP4 사전학습 (NVIDIA)</b>120억 파라미터 모델을 10조 토큰 동안 4비트로 학습, FP8과 거의 같은 결과. <small><a href="https://arxiv.org/abs/2509.25149">arXiv 2509.25149</a></small></li>
+      <li><b><span class="tag">이론</span>2026 · GPTQ는 Babai 알고리즘 (ICLR)</b>GPTQ를 격자의 최근접 평면 알고리즘으로 해석하고 오차 한계를 증명. <small><a href="https://arxiv.org/abs/2507.18553">arXiv 2507.18553</a></small></li>
+      <li><b><span class="tag">평가</span>2026 · 학습 동역학과 PTQ 견고성 (ICLR)</b>토큰 수보다 학습률 감소가 양자화 손실을 키운다는 반론. <small><a href="https://arxiv.org/abs/2510.06213">arXiv 2510.06213</a></small></li>
+      <li><b><span class="tag">서베이</span>2026 · QAT 서베이 (EMNLP), LLM 양자화 서베이 (12월)</b>QAT를 대상별로 정리하고 보고 기준을 제안한 글, 표현·최적화·시스템 세 관점으로 LLM 양자화를 정리한 글. 지금 시작한다면 가장 먼저 읽을 두 편. <small><a href="https://aclanthology.org/2026.emnlp-main.1401/">EMNLP 2026</a>, <a href="https://arxiv.org/abs/2612.04985">arXiv 2612.04985</a></small></li>
+    </ol>
+    <div data-quiz="q8-order"></div>
+  </section>
+
+  <section id="branches">
+    <h2>2. 네 갈래로 묶기</h2>
+<div class="scroll"><table>
+  <tr><th>갈래</th><th>묻는 질문</th><th>이 과정의 강의</th></tr>
+  <tr><td>가중치 오차와 표현</td><td>같은 비트에서 출력 오차를 어떻게 줄이나. 값을 어디에 둘까(스칼라, 벡터, 코드북)</td><td>4강, 6강 6절</td></tr>
+  <tr><td>활성값과 변환</td><td>이상치를 어떻게 없애나. 어떤 변환을 어디에 합칠까</td><td>3강, 5강</td></tr>
+  <tr><td>형식과 시스템</td><td>하드웨어가 무엇을 빨리 계산하나. 실제로 빨라지나</td><td>7강</td></tr>
+  <tr><td>학습, 이론, 평가</td><td>양자화를 학습에 넣으면. 얼마나 줄일 수 있나. 어떻게 재야 하나</td><td>6강, 7강 5절, 이 강의</td></tr>
+</table></div>
+    <p>2024년 무렵부터 갈래 사이의 경계가 흐려졌습니다. 회전(변환) 뒤에 GPTQ(오차 보상)를 하고, 그 결과를 NVFP4(형식) 커널로 돌리며, 회전 행렬은 학습합니다. 새 논문을 읽을 때는 “어느 부품을 바꿨고 나머지는 무엇을 썼나”를 먼저 찾으세요. 부품이 여러 개 바뀌었다면 무엇 덕분에 좋아졌는지 논문이 따로 보여 주는지(절제 실험) 확인합니다.</p>
+  </section>
+
+  <section id="eval">
+    <h2>3. 무엇으로 평가하나</h2>
+<div class="scroll"><table>
+  <tr><th>척도</th><th>재는 것</th><th>한계</th></tr>
+  <tr><td><button type="button" class="term" data-t="ppl">퍼플렉서티</button> (WikiText-2, C4)</td><td>다음 토큰 예측의 평균 손실</td><td>싸고 민감하지만, 추론이나 생성 품질의 손실을 놓칠 수 있다</td></tr>
+  <tr><td>객관식, 제로샷 과제 (MMLU, ARC 등)</td><td>지식과 이해</td><td>정답률 평균이 같아도 맞고 틀리는 문항이 바뀔 수 있다</td></tr>
+  <tr><td>생성, 추론 과제 (GSM8K, 코드)</td><td>긴 출력에서 오차가 쌓이는 정도</td><td>비싸고 표본 변동이 크다</td></tr>
+  <tr><td>긴 문맥 과제</td><td>KV 캐시 양자화의 영향</td><td>과제마다 결과가 크게 다르다</td></tr>
+  <tr><td>실측 속도, 메모리, 처리량</td><td>실제 이득</td><td>하드웨어, 배치, 커널에 따라 달라 조건을 함께 적어야 한다</td></tr>
+</table></div>
+    <p>퍼플렉서티는 평균 교차 엔트로피 손실 L의 지수 e<sup>L</sup>입니다. 그래서 퍼플렉서티의 <b>비율</b>이 손실의 <b>차이</b>가 됩니다. 9.76에서 11.73으로 오르면 손실이 ln(11.73 / 9.76) ≈ 0.18 nat 늘어난 것입니다. 2026년 QAT 서베이는 퍼플렉서티가 조금만 변해도 GSM8K 같은 추론 과제는 크게 떨어질 수 있다며, 퍼플렉서티만으로는 부족하다고 정리했습니다. 정답률 평균은 비슷한데 개별 답이 많이 바뀌는 현상(flip)을 따로 재야 한다는 지적도 있습니다(Dutta 등, NeurIPS 2024, <a href="https://arxiv.org/abs/2407.09141">arXiv 2407.09141</a>).</p>
+    <div id="lab-ppl"></div>
+    <div data-quiz="q8-ppl"></div>
+  </section>
+
+  <section id="pitfall">
+    <h2>4. 자주 나오는 실수</h2>
+<div class="scroll"><table>
+  <tr><th>실수</th><th>왜 문제인가</th><th>피하는 법</th></tr>
+  <tr><td>비트 표기만 비교</td><td>“4비트”가 그룹 scale 때문에 4.5비트일 수 있다</td><td>값 하나당 실제 비트(scale, zero-point, 16비트로 남긴 층 포함)를 적는다</td></tr>
+  <tr><td>다른 조건의 기준선</td><td>그룹 크기, 보정 데이터, 남겨 둔 층이 다르면 비교가 무의미하다</td><td>기존 방법을 같은 조건으로 다시 돌린다</td></tr>
+  <tr><td>퍼플렉서티만 보고</td><td>추론, 생성 품질의 손실을 놓친다</td><td>생성 과제와 긴 문맥 과제를 함께 잰다</td></tr>
+  <tr><td>보정과 시험 데이터 겹침</td><td>보정 데이터에 맞춘 오차 보상이 시험에서 좋아 보인다</td><td>WikiText로 보정했다면 다른 데이터로 시험한다</td></tr>
+  <tr><td>재지 않은 속도 주장</td><td>압축이 곧 속도는 아니다. 커널이 없으면 오히려 느리다</td><td>하드웨어, 배치, 문맥 길이를 적고 실측한다</td></tr>
+  <tr><td>모델 하나, 크기 하나</td><td>작은 모델과 오래 학습한 모델이 양자화에 더 약하다</td><td>크기와 계열이 다른 모델 여러 개로 잰다</td></tr>
+  <tr><td>재현할 수 없는 결과</td><td>2026년 TurboQuant 재검증처럼, 공개 코드로 숫자가 나오지 않는 경우가 있다</td><td>코드, 설정, 시드를 공개하고 분산을 적는다</td></tr>
+</table></div>
+    <div data-quiz="q8-fair"></div>
+  </section>
+
+  <section id="training">
+    <h2>5. 학습이 양자화를 어렵게 한다</h2>
+    <p>최근의 흥미로운 논쟁입니다. Kumar 등(ICLR 2025)과 Ouyang 등(ACL 2025)은 <b>같은 크기의 모델을 더 많은 토큰으로 학습할수록 PTQ 손실이 커진다</b>고 보고했습니다. Ouyang 등은 Pythia 모델 1,500여 개 체크포인트를 GPTQ로 양자화해, 양자화 손실이 학습 토큰 수와 함께 늘고 모델 크기와 비트 수가 클수록 준다는 경험 법칙을 맞췄습니다. 요즘 모델은 크기에 비해 훨씬 많은 토큰으로 학습하므로, 이대로라면 앞으로의 모델은 저비트 양자화가 더 어려워집니다.</p>
+    <p>Catalan-Tatjer 등(ICLR 2026)은 다른 해석을 내놓았습니다. 공개 모델의 체크포인트를 따라가 보니 양자화 오차는 학습 중반에는 거의 그대로이다가 <b>학습률을 줄이는 마지막 단계에서 급히 커졌고</b>, 학습률 일정을 통제하면 토큰 수와의 관계가 약해졌습니다. 또 최대 학습률을 키우거나 가중치를 평균하면 양자화에 더 견고해졌습니다. 손실 지형의 날카로움이 함께 움직였다고 보고합니다.</p>
+    <p>어느 쪽이 맞든 메시지는 같습니다. <b>양자화하기 쉬운 모델은 학습 단계에서 만들어진다</b>는 것입니다. 양자화 연구가 학습 방법 연구로 이어지는 지점입니다.</p>
+    <div data-quiz="q8-train"></div>
+  </section>
+
+  <section id="now">
+    <h2>6. 지금 어디까지 왔나</h2>
+    <p>2026년 말 기준으로 정리합니다. 모델 크기와 과제에 따라 달라지므로 대략의 경향으로 읽으세요.</p>
+<div class="scroll"><table>
+  <tr><th>설정</th><th>상태</th></tr>
+  <tr><td>8비트 (FP8 W8A8)</td><td>사실상 손실 없음. 추론과 학습 모두 표준</td></tr>
+  <tr><td>4비트 가중치 (W4A16, 그룹 128)</td><td>GPTQ, AWQ로 성숙. 큰 모델은 손실이 작고, 작은 모델과 추론 과제에서 손실이 더 크다</td></tr>
+  <tr><td>4비트 가중치와 활성값 (W4A4)</td><td>회전 + GPTQ로 가까워졌지만 손실이 남는다. NVFP4 하드웨어로 실용화 단계</td></tr>
+  <tr><td>KV 캐시</td><td>8비트, 4비트는 흔하고 2비트는 연구 단계</td></tr>
+  <tr><td>2비트 이하 가중치</td><td>PTQ로는 벡터 양자화가 필요. 처음부터 학습한 삼진 모델은 작은 규모에서 실용적, 큰 규모는 열린 문제</td></tr>
+  <tr><td>4비트 학습</td><td>순전파 FP4는 가능. 역전파까지 FP4는 아직 손실이 크다</td></tr>
+</table></div>
+    <p>이론 쪽에서는 GPTQ와 격자 알고리즘의 연결, 정밀도까지 넣은 스케일링 법칙이 나왔고, 보안 쪽에서는 양자화를 거쳐야만 드러나는 공격이 새 주제가 되었습니다(9강). 앞으로의 큰 질문은 추론 모델과 에이전트처럼 <b>긴 출력에서 양자화 오차가 어떻게 쌓이는가</b>, MoE처럼 큰 모델에서 전문가마다 정밀도를 어떻게 나눌까, 그리고 하드웨어 형식과 알고리즘을 함께 설계하는 것입니다.</p>
+    <div data-quiz="q8-1" data-title="문제 1"></div>
+  </section>
+
+  <section id="practice">
+    <h2>7. 연습 문제</h2>
+    <div data-quiz="q8-2" data-title="문제 2"></div>
+    <p>위 연표에서 한 편을 골라 논문 작성법 분야 1강의 세 번 읽기로 읽어 보세요. 처음이라면 <a href="https://arxiv.org/abs/2612.04985">2026년 12월 LLM 양자화 서베이</a>로 지도를 그린 다음, <a href="https://arxiv.org/abs/2210.17323">GPTQ</a>, <a href="https://arxiv.org/abs/2404.00456">QuaRot</a>, <a href="https://arxiv.org/abs/2507.18553">GPTQ와 Babai 알고리즘</a> 순서를 권합니다. 강의 영상으로 정리하고 싶다면 MIT의 <a href="https://hanlab.mit.edu/courses/2024-fall-65940">6.5940 (Efficient AI)</a>의 양자화 강의 두 편과 LLM 양자화 강의가 좋습니다.</p>
+  </section>
+</main>
+<script src="../../assets/js/boot.js"></script>
+</body>
+</html>

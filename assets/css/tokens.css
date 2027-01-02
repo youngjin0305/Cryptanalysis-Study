@@ -17,6 +17,7 @@
 }
 [data-subject=cryptoanalysis] { --field: #07434b; --on-field: #fff; --field-dim: #b4d6d8; --field-deep: #0c5963; }
 [data-subject=neural-cryptanalysis] { --field: #23205c; --on-field: #fff; --field-dim: #c9c6f2; --field-deep: #302c78; --key: #4a3fc0; --key-soft: #e6e3fb; }
+[data-subject=ai-quantization] { --field: #14324a; --on-field: #fff; --field-dim: #b8cde0; --field-deep: #1c4262; --key: #1a62a3; --key-soft: #dce9f6; }
 [data-subject=paper-writing] { --field: #ffcfc7; --on-field: #2b0d14; --field-dim: #6d3540; --field-deep: #ffb9ae; --key: #a01238; --key-soft: #ffe4df; --soft: #f7f3f2; --sunk: #ece4e2; --line: #e0d7d5; }
 :root[data-theme=dark] {
   color-scheme: dark;
@@ -26,4 +27,5 @@
   --ok: #74d6a0; --ok-soft: #173a29; --bad: #ff9aa9; --bad-soft: #45202a; --wire: #47534f;
 }
 :root[data-theme=dark] [data-subject=neural-cryptanalysis] { --field: #211e52; --field-deep: #2d2970; --key: #b3acff; --key-soft: #2a2760; }
+:root[data-theme=dark] [data-subject=ai-quantization] { --field: #112a3f; --field-deep: #183954; --key: #8cc0f0; --key-soft: #19324b; }
 :root[data-theme=dark] [data-subject=paper-writing] { --field: #54162a; --on-field: #ffe9e5; --field-dim: #eab5b4; --field-deep: #6d2238; --key: #ffa3b1; --key-soft: #4a1c2a; --soft: #1f1a1b; --sunk: #302728; --line: #433638; }

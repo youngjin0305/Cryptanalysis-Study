@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9강. 보안과 연구 주제 | AI 모델 양자화</title>
+<script src="../../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-subject="ai-quantization" data-lesson="9">
+<main>
+  <header class="lesson-head">
+    <h1><span>9강</span> 보안과 연구 주제</h1>
+    <p class="lead">마지막 강의는 양자화가 보안, 암호와 만나는 지점을 봅니다. 양자화는 모델을 바꾸는 과정이라 그 틈을 노리는 공격이 생겼고, 반대로 암호 쪽의 도구(격자, 동형암호)와 문제(신경망 구별자)가 양자화와 이어집니다. 공격은 원리와 방어 관점에서만 다룹니다. 끝으로 대칭키 암호 분석을 하는 사람이 시작하기 좋은 연구 주제와 계획을 정리합니다.</p>
+  </header>
+
+  <section id="attack">
+    <h2>1. 양자화가 만드는 공격 면</h2>
+    <p>공개 모델을 내려받아 직접 양자화해 쓰는 일이 흔해지면서 새로운 위협이 보고되었습니다. 핵심 관찰은 간단합니다. 2강의 반올림은 구간 하나를 한 점으로 보냅니다. 곧 <b>같은 양자화 결과를 주는 실수 가중치가 무수히 많습니다</b>. 그 구간 안에서 실수 가중치를 움직이면, 양자화된 모델은 그대로인 채 실수 모델만 바꿀 수 있습니다.</p>
+    <p>Egashira 등(NeurIPS 2024)은 이 성질로 <button type="button" class="term" data-t="backdoor">백도어</button>를 숨길 수 있음을 보였습니다. 실수(16비트) 모델은 평가에서 정상으로 보이지만, 사용자가 흔한 방법으로 양자화하면 나쁜 행동이 드러나는 모델입니다. 처음에는 반올림처럼 단순한 양자화에서만 가능했는데, 후속 연구(ICML 2025)는 오차 보상이 들어간 llama.cpp의 GGUF 양자화에서도 비슷한 일이 가능함을 보였습니다. 2026년에는 가중치 대신 이상치 구조를 조작하는 변형도 보고되었습니다.</p>
+    <p>방어 쪽에서 보면 교훈은 두 가지입니다. 첫째, <b>실수 모델의 평가는 양자화된 모델을 보증하지 않습니다</b>. 배포할 형식으로 바꾼 뒤 다시 평가해야 합니다. 둘째, 공격이 반올림 구간의 경계에 기대므로, 양자화 전에 가중치에 작은 잡음을 더하거나 다른 양자화 방법을 쓰면 공격이 약해집니다. 양자화 전후 모델의 차이를 탐지하는 연구(QuantGuard 등)도 나오고 있습니다. 반대 방향으로, 같은 성질을 “양자화하면 망가지는 모델”을 만들어 무단 압축을 막는 데 쓰자는 제안도 있습니다.</p>
+    <p class="hint">참고: <a href="https://arxiv.org/abs/2405.18137">Exploiting LLM Quantization (arXiv 2405.18137)</a>, <a href="https://arxiv.org/abs/2505.23786">Mind the Gap (arXiv 2505.23786)</a>, <a href="https://arxiv.org/abs/2605.15152">arXiv 2605.15152</a>, <a href="https://arxiv.org/abs/2606.29239">QuantGuard (arXiv 2606.29239)</a></p>
+    <div data-quiz="q9-cond"></div>
+  </section>
+
+  <section id="bitflip">
+    <h2>2. 비트 반전 공격</h2>
+    <p>메모리의 비트가 뒤집히면 가중치가 바뀝니다. DRAM의 이웃 행을 반복해서 읽어 비트를 뒤집는 Rowhammer 같은 결함이 알려져 있어, 모델 가중치도 그 대상이 될 수 있습니다. Rakin 등(ICCV 2019)은 8비트로 양자화한 ResNet-18에서 약 9,300만 비트 중 <b>13개</b>만 골라 뒤집어 ImageNet 정확도를 69.8%에서 0.1%로 떨어뜨렸습니다.</p>
+    <p>어떤 비트가 위험한지는 수 형식으로 정해집니다. 아래 도구에서 한 비트씩 뒤집어 보세요. FP32나 BF16에서 지수의 가장 높은 비트가 뒤집히면 0.05가 10³⁷ 근처로 튀어 모델 전체가 무너집니다. INT8에서는 가장 큰 변화가 ±128 × scale로 제한됩니다. 그래서 양자화는 무작위 비트 오류에는 더 강해지지만, 골라서 뒤집는 공격은 여전히 가능합니다. 방어로는 중요한 가중치의 검사합, 가중치 범위 제한, 이진화처럼 비트마다 영향이 작은 표현 등이 연구되었습니다.</p>
+    <p class="hint">참고: <a href="https://arxiv.org/abs/1903.12269">Bit-Flip Attack (arXiv 1903.12269)</a></p>
+    <div id="lab-flip"></div>
+    <div data-quiz="q9-flip"></div>
+  </section>
+
+  <section id="crypto">
+    <h2>3. 암호와 만나는 곳</h2>
+    <h3>격자: GPTQ는 가장 가까운 격자점 찾기</h3>
+    <p>4강 5절에서 본 것처럼, 층 하나의 양자화는 헤세 행렬 H = XᵀX가 정하는 격자에서 목표점에 가까운 격자점을 찾는 문제(CVP)입니다. Chen 등(ICLR 2026)은 GPTQ가 Babai의 최근접 평면 알고리즘과 같다는 것을 보였습니다. Babai 알고리즘의 결과는 기저가 얼마나 “직교에 가까운가”에 달려 있고, 격자 암호 분석은 이를 위해 LLL, BKZ 같은 기저 축소를 씁니다. act-order(열 순서 바꾸기)는 기저 축소의 아주 단순한 형태로 볼 수 있습니다. 격자 암호 분석의 도구를 양자화에 가져오는 것은 아직 거의 비어 있는 방향입니다.</p>
+    <h3>신경망 구별자의 양자화</h3>
+    <p>6강에서 SPECK 구별자를 3비트, 삼진으로 줄여도 정확도가 거의 유지되는 것을 보았습니다. Xiong 등(2026)은 6라운드 SPECK32/64 구별자를 삼진 가중치와 이진 활성값으로 QAT해, 논문의 실험 설정에서 정확도가 94.95%에서 92.21%로 줄어드는 대신 연산량을 13.9%로 낮췄다고 보고했습니다. 구별자가 작아지면 빨라지는 것 외에도, 이진·삼진 네트워크는 논리식으로 바꾸기 쉬워 <b>구별자가 무엇을 배웠는지 해석</b>하는 데 도움이 될 수 있습니다.</p>
+    <h3>동형암호 위의 추론</h3>
+    <p>TFHE 같은 동형암호로 암호화된 입력에 모델을 돌리면, 비선형 함수(활성값)는 <b>프로그래머블 부트스트래핑</b>으로 계산합니다. 이는 메시지 공간 전체에 대한 표를 암호문 위에서 찾아보는 연산이라, 값의 비트 수가 늘수록 표가 커지고 필요한 매개변수가 커져 빠르게 느려집니다. 그래서 동형암호 추론에서는 가중치와 활성값뿐 아니라 <b>누산 값의 비트 수</b>까지 작게 만드는 양자화가 필요하고, 이를 위해 QAT와 가지치기를 함께 씁니다. 표 찾기의 비용에 맞춰 양자화를 조정하는 연구(LUTune, ePrint 2026/3037 등)가 이어지고 있습니다.</p>
+    <p class="hint">참고: <a href="https://arxiv.org/abs/2507.18553">GPTQ와 Babai 알고리즘 (arXiv 2507.18553)</a>, <a href="https://arxiv.org/abs/2603.05791">양자화한 신경망 구별자 (arXiv 2603.05791)</a>, <a href="https://eprint.iacr.org/2026/3037">ePrint 2026/3037</a></p>
+    <div data-quiz="q9-nd"></div>
+    <div data-quiz="q9-fhe"></div>
+  </section>
+
+  <section id="open">
+    <h2>4. 열린 문제</h2>
+<div class="scroll"><table>
+  <tr><th>문제</th><th>왜 어려운가</th></tr>
+  <tr><td>긴 출력에서 오차가 쌓이는 방식</td><td>추론 모델은 수천 토큰을 생성한다. 토큰 하나의 작은 오차가 생각의 방향을 바꿀 수 있고, 퍼플렉서티로는 보이지 않는다</td></tr>
+  <tr><td>2비트 이하 PTQ의 한계</td><td>벡터 양자화로 버티고 있지만 정보 이론적 한계까지 얼마나 남았는지 모른다</td></tr>
+  <tr><td>오래 학습한 모델의 양자화</td><td>8강 5절의 논쟁. 원인(토큰 수인지 학습률 일정인지)과 해법(양자화하기 쉽게 학습하기)이 모두 열려 있다</td></tr>
+  <tr><td>양자화의 이론</td><td>GPTQ의 오차 한계가 막 나왔다. 회전, 그룹, 형식을 합친 전체 파이프라인의 이론은 거의 없다</td></tr>
+  <tr><td>양자화된 모델의 신뢰성</td><td>양자화 조건부 공격, 안전성 정렬이 양자화 뒤에도 유지되는지, 공정성 지표가 바뀌는지</td></tr>
+  <tr><td>하드웨어 형식의 공동 설계</td><td>NVFP4 다음 형식은 무엇인가. 블록 크기, scale 형식, 원소 형식의 조합을 알고리즘과 함께 골라야 한다</td></tr>
+</table></div>
+  </section>
+
+  <section id="topics">
+    <h2>5. 첫 연구 주제 후보</h2>
+    <p>대칭키 암호 분석을 주로 할 사람이 지금 가진 도구로 시작할 수 있는 순서로 놓았습니다. 위쪽일수록 실험 환경이 가볍고 결과가 빨리 나옵니다.</p>
+<div class="scroll"><table>
+  <tr><th>주제</th><th>질문</th><th>첫 실험</th><th>필요한 것</th></tr>
+  <tr><td>구별자의 정밀도 곡선</td><td>라운드가 늘수록 구별자는 양자화에 더 약해지나? 암호마다 다른가?</td><td>이 강의의 실험 코드를 SPECK 5~7라운드, SIMON으로 넓히고 활성값 비트도 줄이기</td><td>6강, 신경망 암호 분석 분야</td></tr>
+  <tr><td>이진 구별자의 해석</td><td>삼진·이진 구별자를 논리식으로 바꾸면 알려진 차분 특성이 보이나?</td><td>작은 이진 구별자를 학습해 층마다 진리표로 바꾸고, 어떤 비트에 민감한지 보기</td><td>6강, 차분 분석 기초</td></tr>
+  <tr><td>격자 도구로 양자화</td><td>LLL, BKZ로 기저를 고치면 GPTQ의 오차가 줄어드나? 비용은?</td><td>4강의 작은 층에서 act-order, LLL 뒤 Babai, 정확한 CVP(작은 차원)를 비교</td><td>4강, 격자 기초</td></tr>
+  <tr><td>동형암호 친화 양자화</td><td>누산 비트를 제한한 QAT에서 정확도와 부트스트래핑 수의 균형은?</td><td>작은 MLP를 누산 비트 제한과 함께 QAT하고, 표 찾기 횟수와 표 크기를 세기</td><td>6강, TFHE 기초</td></tr>
+  <tr><td>양자화 조건부 공격의 탐지</td><td>실수 모델과 양자화 모델의 차이를 배포 전에 싸게 찾을 수 있나?</td><td>공개된 방어 논문의 평가 설정을 재현하고, 가중치가 반올림 경계에 몰려 있는지 같은 통계를 재기</td><td>2강, 8강의 평가 기준</td></tr>
+</table></div>
+    <p>어느 주제든 8강 4절의 점검 목록을 그대로 씁니다. 같은 실제 비트, 같은 조건의 기준선, 여러 모델과 여러 시드, 그리고 코드 공개입니다.</p>
+    <div data-quiz="q9-1" data-title="문제 1"></div>
+  </section>
+
+  <section id="plan">
+    <h2>6. 공부와 연구 계획</h2>
+<div class="scroll"><table>
+  <tr><th>기간</th><th>할 일</th></tr>
+  <tr><td>1~2주</td><td>8강 연표의 서베이 두 편으로 지도를 그리고, GPTQ, QuaRot 원 논문을 세 번 읽기로 읽는다. 1~7강 실습 코드를 다시 혼자 써 본다</td></tr>
+  <tr><td>3~4주</td><td>작은 공개 LLM(1B 안팎) 하나를 GPTQ, AWQ로 직접 양자화하고, 퍼플렉서티와 과제 하나를 같은 조건으로 잰다. 공개 라이브러리 사용법을 익히는 단계</td></tr>
+  <tr><td>5~6주</td><td>위 주제 하나를 골라 가장 작은 실험을 돌린다. 기준선부터 재현한다</td></tr>
+  <tr><td>7~8주</td><td>결과를 논문 작성법 분야의 형식으로 4쪽짜리 초안으로 쓴다. 실패한 시도도 기록한다</td></tr>
+</table></div>
+    <div id="lab-plan"></div>
+  </section>
+
+  <section id="practice">
+    <h2>7. 연습 문제</h2>
+    <h3>연구 실험의 뼈대</h3>
+    <p>lesson9_experiment.py는 6강의 양자화 구별자를 연구 실험의 형태로 다시 잰 코드입니다. 학습에 쓰지 않은 시험 데이터 10⁶개로 정확도를 재고, 실수 모형과 양자화 모형이 <b>같은 시험 데이터</b>에서 맞고 틀린 것을 짝지어 z 통계량을 구하며(짝지은 비교), 비용을 곱셈-덧셈 수 × 가중치 비트 × 활성값 비트(BOPs)로 세고, 설정과 결과를 JSON으로 남깁니다. 주제 1을 고른다면 여기서 시작하면 됩니다. 6강 파일들(lesson6_solution.py, distinguisher.py, speck.py)과 같은 폴더에 두고 실행하세요. CPU에서 2분쯤 걸립니다.</p>
+<div class="scroll"><table>
+  <tr><th>가중치 비트 (5라운드 SPECK)</th><th class="m">정확도</th><th class="m">손실</th><th class="m">z</th><th class="m">BOPs 비율</th></tr>
+  <tr><td>32 (실수)</td><td class="m">0.9081</td><td class="m">-</td><td class="m">-</td><td class="m">1</td></tr>
+  <tr><td>8</td><td class="m">0.9081</td><td class="m">0.00%p</td><td class="m">−0.7</td><td class="m">0.25</td></tr>
+  <tr><td>6</td><td class="m">0.9080</td><td class="m">0.01%p</td><td class="m">2.4</td><td class="m">0.19</td></tr>
+  <tr><td>4</td><td class="m">0.8968</td><td class="m">1.13%p</td><td class="m">65.5</td><td class="m">0.13</td></tr>
+  <tr><td>3</td><td class="m">0.8706</td><td class="m">3.75%p</td><td class="m">150.6</td><td class="m">0.09</td></tr>
+</table></div>
+    <p>이 표는 QAT 없이 가중치만 양자화한 결과(PTQ)입니다. 6강의 QAT 결과와 비교해 보세요.</p>
+    <ul class="files"><li><a href="../code/lesson9_experiment.py" download>lesson9_experiment.py</a></li><li><a href="../code/lesson6_solution.py" download>lesson6_solution.py</a> (함께 필요)</li><li><a href="../code/distinguisher.py" download>distinguisher.py</a> (함께 필요)</li><li><a href="../code/speck.py" download>speck.py</a> (함께 필요)</li></ul>
+    <div data-quiz="q9-code" data-title="실행 결과"></div>
+  </section>
+</main>
+<script src="../../assets/js/boot.js"></script>
+</body>
+</html>

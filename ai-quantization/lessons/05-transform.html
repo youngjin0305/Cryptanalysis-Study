@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5강. 등가 변환: 스케일과 회전 | AI 모델 양자화</title>
+<script src="../../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-subject="ai-quantization" data-lesson="5">
+<main>
+  <header class="lesson-head">
+    <h1><span>5강</span> 등가 변환: 스케일과 회전</h1>
+    <p class="lead">3강에서 활성값의 이상치가 입력 채널 방향에 있어 채널별 scale을 쓸 수 없다는 문제를 봤습니다. 이 강의의 방법은 양자화 방식을 바꾸지 않고 <b>양자화할 대상을 바꿉니다</b>. 출력은 그대로 두면서 활성값과 가중치를 변환해 둘 다 양자화하기 쉬운 모양으로 만듭니다. 2023년 SmoothQuant부터 2024~2026년의 회전 기법까지가 W8A8, W4A4를 가능하게 한 흐름입니다.</p>
+  </header>
+
+  <section id="idea">
+    <h2>1. 곱해서 1이 되는 변환</h2>
+    <p>역행렬이 있는 행렬 T라면 무엇이든 다음이 성립합니다.</p>
+    <div class="eq"><math display="block"><mi>X</mi><msup><mi>W</mi><mi>T</mi></msup><mo>=</mo><mo>(</mo><mi>X</mi><msup><mi>T</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>)</mo><mspace width="0.2em"/><mo>(</mo><mi>W</mi><msup><mi>T</mi><mi>T</mi></msup><msup><mo>)</mo><mi>T</mi></msup></math></div>
+    <p>변환만 해서는 출력이 한 치도 바뀌지 않습니다. 양자화는 변환한 X T<sup>−1</sup>과 W T<sup>T</sup>에 합니다. 그러니 T를 잘 고르면 양자화 오차만 줄일 수 있습니다. 실제로 많이 쓰는 T는 두 종류입니다.</p>
+<div class="scroll"><table>
+  <tr><th>T</th><th>하는 일</th><th>대표 방법</th></tr>
+  <tr><td>대각 행렬 diag(s)</td><td>채널마다 크기를 옮긴다. 활성값을 s로 나누고 가중치에 s를 곱한다</td><td>SmoothQuant, AWQ(4강), OmniQuant</td></tr>
+  <tr><td>직교 행렬 Q (Q<sup>−1</sup> = Q<sup>T</sup>)</td><td>좌표축을 돌려 한 채널에 몰린 크기를 모든 채널로 흩는다</td><td>QuIP, QuaRot, SpinQuant</td></tr>
+</table></div>
+    <p>실행 비용이 중요합니다. T를 실행 중에 매번 곱하면 이득이 사라지므로, 가능한 한 <b>앞뒤 층의 가중치에 미리 합쳐 둡니다</b>. 대각 scale은 앞의 정규화 층(LayerNorm, RMSNorm)의 곱하는 가중치에 합칠 수 있습니다. 회전은 RMSNorm이 회전에 대해 불변이라는 성질(‖xQ‖ = ‖x‖)을 이용해 잔차 연결 전체를 돌려 둘 수 있고, 합칠 수 없는 몇 곳에만 빠른 변환을 실행 중에 넣습니다.</p>
+    <div data-quiz="q5-eq"></div>
+  </section>
+
+  <section id="smooth">
+    <h2>2. SmoothQuant</h2>
+    <p>Xiao 등(ICML 2023)의 관찰은 “활성값은 이상치 때문에 어렵고, 가중치는 고르게 퍼져 있어 쉽다”였습니다. 그렇다면 어려움을 활성값에서 가중치로 일부 넘기면 됩니다. 입력 채널 j마다</p>
+    <div class="eq"><math display="block"><msub><mi>s</mi><mi>j</mi></msub><mo>=</mo><mfrac><mrow><mi>max</mi><mo>|</mo><msub><mi>X</mi><mi>j</mi></msub><msup><mo>|</mo><mi>α</mi></msup></mrow><mrow><mi>max</mi><mo>|</mo><msub><mi>W</mi><mi>j</mi></msub><msup><mo>|</mo><mrow><mn>1</mn><mo>−</mo><mi>α</mi></mrow></msup></mrow></mfrac><mo>,</mo><mspace width="1em"/><msub><mi>X</mi><mi>j</mi></msub><mo>←</mo><msub><mi>X</mi><mi>j</mi></msub><mo>/</mo><msub><mi>s</mi><mi>j</mi></msub><mo>,</mo><mspace width="1em"/><msub><mi>W</mi><mi>j</mi></msub><mo>←</mo><msub><mi>W</mi><mi>j</mi></msub><mo>·</mo><msub><mi>s</mi><mi>j</mi></msub></math></div>
+    <p>로 나누고 곱합니다. max|X<sub>j</sub>|는 보정 데이터에서 잰 채널 j의 최댓값, max|W<sub>j</sub>|는 가중치 열 j의 최댓값입니다. α = 0.5이면 변환 뒤 두 최댓값이 같아집니다(둘 다 √(max|X<sub>j</sub>| · max|W<sub>j</sub>|)). α = 0은 아무것도 하지 않고, α = 1은 활성값을 모두 평평하게 만드는 대신 어려움을 전부 가중치로 넘깁니다. 실습 코드 [2]의 결과입니다.</p>
+<div class="scroll"><table>
+  <tr><th class="m">α</th><th class="m">W8A8 오차</th><th class="m">W4A4 오차</th><th class="m">활성값 최댓값 / 평균</th></tr>
+  <tr><td class="m">0</td><td class="m">0.030</td><td class="m">0.276</td><td class="m">38.0</td></tr>
+  <tr><td class="m">0.25</td><td class="m">0.013</td><td class="m">0.208</td><td class="m">20.1</td></tr>
+  <tr><td class="m">0.5</td><td class="m">0.008</td><td class="m">0.156</td><td class="m">9.6</td></tr>
+  <tr><td class="m">0.75</td><td class="m">0.013</td><td class="m">0.205</td><td class="m">4.8</td></tr>
+  <tr><td class="m">1</td><td class="m">0.028</td><td class="m">0.278</td><td class="m">3.9</td></tr>
+</table></div>
+    <p>가운데가 가장 좋습니다. SmoothQuant는 이 방법으로 1,750억 파라미터 규모 모델까지 W8A8에서 정확도를 거의 잃지 않고 실제로 빨라지게 했습니다. 그러나 W4A4에서는 여전히 오차가 큽니다. 크기를 옮기는 것만으로는 이상치를 없앨 수 없기 때문입니다.</p>
+    <div data-quiz="q5-alpha"></div>
+  </section>
+
+  <section id="rotate">
+    <h2>3. 회전으로 이상치 흩기</h2>
+    <p>직교 행렬 Q로 돌리면 벡터의 길이는 그대로지만 좌표가 바뀝니다. 한 좌표에만 큰 값 M이 있는 벡터를 잘 고른 Q로 돌리면, 크기가 모든 좌표에 M/√d씩 고르게 나뉩니다. 양자화는 한 토큰의 <b>최댓값</b>에 맞춰 scale을 정하므로, 같은 길이라도 고르게 퍼진 벡터가 훨씬 양자화하기 쉽습니다.</p>
+    <p>이 생각은 가중치 쪽에서 먼저 나왔습니다. Chee 등(QuIP, NeurIPS 2023)은 가중치와 헤시안을 무작위 직교 행렬로 돌려 “어느 한 좌표에도 크기가 몰리지 않는” 상태(비간섭성, incoherence)를 만들면 2비트 가중치도 가능하다는 것을 보였습니다. Ashkboos 등(QuaRot, NeurIPS 2024)은 이를 활성값과 KV 캐시까지 넓혀, 잔차 연결 전체를 하다마르 행렬로 돌리고 몇 곳에만 실행 중 하다마르 변환을 넣어 <b>가중치, 활성값, KV 캐시를 모두 4비트</b>로 만든 첫 결과를 냈습니다.</p>
+    <p>실습 코드 [3]의 결과입니다. 하다마르 회전만으로 활성값의 최댓값 / 평균이 37에서 2.7로 떨어지고, W4A4 오차가 0.279에서 0.153으로 줄었습니다. SmoothQuant(α = 0.5) 뒤에 하다마르를 더하면 0.066까지 내려갑니다. 두 변환은 서로 다른 일을 하므로 함께 쓸 수 있습니다.</p>
+    <div id="lab-trans"></div>
+    <div data-quiz="q5-rot"></div>
+  </section>
+
+  <section id="hadamard">
+    <h2>4. 하다마르 행렬</h2>
+    <p>하다마르 행렬은 원소가 모두 ±1인 직교 행렬입니다(√d로 나누면 정규 직교). 실베스터 방식으로 2의 거듭제곱 크기를 만듭니다.</p>
+    <div class="eq"><math display="block"><msub><mi>H</mi><mn>1</mn></msub><mo>=</mo><mo>[</mo><mn>1</mn><mo>]</mo><mo>,</mo><mspace width="1em"/><msub><mi>H</mi><mrow><mn>2</mn><mi>n</mi></mrow></msub><mo>=</mo><mrow><mo>[</mo><mtable><mtr><mtd><msub><mi>H</mi><mi>n</mi></msub></mtd><mtd><msub><mi>H</mi><mi>n</mi></msub></mtd></mtr><mtr><mtd><msub><mi>H</mi><mi>n</mi></msub></mtd><mtd><mo>−</mo><msub><mi>H</mi><mi>n</mi></msub></mtd></mtr></mtable><mo>]</mo></mrow></math></div>
+    <p>좋은 점은 세 가지입니다. 곱셈이 필요 없고(더하기, 빼기만), 고속 월시-하다마르 변환으로 d² 대신 d log d번에 계산하며, 모든 원소의 크기가 같아 어떤 좌표의 크기든 모든 좌표로 고르게 흩습니다. 무작위 직교 행렬도 비슷하게 흩지만 행렬곱에 d²번이 들고, 실습에서도 하다마르보다 조금 나빴습니다.</p>
+    <p>암호 분석을 공부했다면 낯익은 변환입니다. 선형 분석에서 불 함수의 상관을 한꺼번에 구하는 월시 변환이 바로 이 행렬을 곱하는 것입니다. 나비(butterfly) 구조로 빠르게 계산하는 방법도 같습니다. 아래 도구에서 한 좌표의 이상치가 흩어지는 모습을 확인해 보세요.</p>
+    <div id="lab-had"></div>
+    <div data-quiz="q5-had"></div>
+  </section>
+
+  <section id="learn">
+    <h2>5. 회전을 학습하기</h2>
+    <p>하다마르에 무작위 부호를 곱한 회전은 여러 개가 있고, Liu 등(SpinQuant, ICLR 2025)은 어떤 회전을 고르느냐에 따라 4비트 정확도가 크게 흔들린다는 것을 보였습니다. 그래서 회전 행렬 자체를 학습합니다. 직교성을 유지하면서 경사하강법을 하려고 직교 행렬의 다양체(Stiefel manifold) 위에서 최적화합니다. 이후 회전과 scale을 함께 학습하거나(OSTQuant 등), 일반 아핀 변환을 쓰거나(FlatQuant), 채널 순서를 바꾼 뒤 작은 블록 회전을 쓰는(DuQuant) 방법이 이어졌습니다.</p>
+    <p>2025년의 비교 연구(Liu, Zhao, Hu, arXiv 2507.17417)는 여러 기법을 부품으로 나눠 같은 조건에서 다시 쟀습니다. LLaMA-3.2-1B를 W4A4(채널별)로 양자화했을 때 결과는 다음과 같이 요약됩니다.</p>
+    <ul>
+      <li>변환(회전, scale)이 결과에 가장 큰 영향을 준다. 학습한 회전과 학습한 scale을 함께 쓰는 것이 가장 좋았다.</li>
+      <li>변환 뒤의 오차 보상은 GPTQ가 저랭크 보정보다 대체로 낫다. 둘을 함께 쓰면 아주 조금 더 좋다.</li>
+      <li>가장 좋은 조합의 퍼플렉서티가 11.7로, 16비트의 9.8에 가까워졌다.</li>
+    </ul>
+    <p>곧 “변환으로 분포를 고르게 → GPTQ로 남은 오차 보상”이 지금의 표준 조립법입니다. 2~5강에서 배운 부품이 모두 들어갑니다.</p>
+    <div data-quiz="q5-1" data-title="문제 1"></div>
+  </section>
+
+  <section id="practice">
+    <h2>6. 연습 문제</h2>
+    <div data-quiz="q5-2" data-title="문제 2"></div>
+    <h3>코드로 구현하기</h3>
+    <p>lesson5_practice.py에서 SmoothQuant의 scale과 실베스터 하다마르 행렬을 채웁니다. 변환 뒤 출력이 그대로인지 assert로 확인하는 부분도 있습니다.</p>
+    <ul class="files"><li><a href="../code/lesson5_practice.py" download>lesson5_practice.py</a> (빈칸)</li><li><a href="../code/qlib.py" download>qlib.py</a> (함께 필요)</li><li><a href="../code/lesson5_solution.py" download>lesson5_solution.py</a> (풀이)</li></ul>
+    <div data-quiz="q5-code" data-title="실행 결과"></div>
+  </section>
+</main>
+<script src="../../assets/js/boot.js"></script>
+</body>
+</html>

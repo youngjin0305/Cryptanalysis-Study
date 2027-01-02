@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3강. 세분도와 이상치 | AI 모델 양자화</title>
+<script src="../../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-subject="ai-quantization" data-lesson="3">
+<main>
+  <header class="lesson-head">
+    <h1><span>3강</span> 세분도와 이상치</h1>
+    <p class="lead">scale 하나를 몇 개의 값이 함께 쓰느냐를 세분도(granularity)라고 합니다. 잘게 나눌수록 정확하지만 scale을 저장하는 비용이 늘고, 행렬곱 안에서 합칠 수 없는 나눔도 있습니다. LLM에서는 특정 채널에만 나타나는 큰 값, 곧 이상치 때문에 이 선택이 특히 중요합니다.</p>
+  </header>
+
+  <section id="gran">
+    <h2>1. scale을 나누는 단위</h2>
+    <p>층의 계산을 Y = X W<sup>T</sup>로 씁니다. X는 (토큰 수 × 입력 채널), W는 (출력 채널 × 입력 채널)입니다. scale을 두는 방법은 다음과 같습니다.</p>
+<div class="scroll"><table>
+  <tr><th>세분도</th><th>scale 하나를 쓰는 값</th><th>주로 쓰는 곳</th></tr>
+  <tr><td>텐서별</td><td>텐서 전체</td><td>초기 INT8 추론, 정적 활성값</td></tr>
+  <tr><td>채널별</td><td>W의 한 행(출력 채널 하나)</td><td>가중치의 기본</td></tr>
+  <tr><td>토큰별</td><td>X의 한 행(토큰 하나)</td><td>활성값, KV 캐시의 값</td></tr>
+  <tr><td>그룹별</td><td>W의 한 행을 g개씩 자른 조각</td><td>4비트 이하 가중치(g = 32~128)</td></tr>
+</table></div>
+    <p>2강 5절의 제약을 떠올려 보세요. 출력 Y<sub>ij</sub> = Σ<sub>k</sub> X<sub>ik</sub>W<sub>jk</sub>에서 합은 입력 채널 k를 돕니다. <b>토큰 i마다, 출력 채널 j마다 다른 scale은 합 밖으로 꺼낼 수 있지만, 입력 채널 k마다 다른 scale은 꺼낼 수 없습니다.</b> 그래서 활성값의 채널별 scale은 정확도가 가장 좋은데도 정수 행렬곱에 그대로 쓰지 못합니다. 그룹별 가중치 scale도 k에 따라 바뀌므로, 그룹마다 부분합을 따로 구해 scale을 곱한 뒤 더하는 전용 커널이 필요합니다.</p>
+    <div data-quiz="q3-chan"></div>
+  </section>
+
+  <section id="outlier">
+    <h2>2. LLM의 이상치</h2>
+    <p>Dettmers 등(NeurIPS 2022)은 파라미터가 수십억 개 규모로 커지면 트랜스포머의 활성값에서 <b>특정 몇몇 차원(채널)만 다른 값보다 수십 배 큰 현상</b>이 거의 모든 층에 나타난다고 보고했습니다. 이 큰 값은 토큰마다 같은 채널에 나타나고, 지우면 모델 성능이 크게 무너집니다. 이후 연구(Sun 등 2024의 massive activations 등)는 일부 토큰에 수천 배 큰 값이 나타나는 현상도 보고했습니다.</p>
+    <p>텐서별 scale은 가장 큰 값에 맞춰지므로, 이상치가 60이고 나머지가 1 정도라면 8비트에서도 s = 60 / 127 ≈ 0.47입니다. 절댓값이 0.24보다 작은 평범한 값은 모두 0이 됩니다. 실습 코드 [2]의 흉내 낸 층(이상치 채널 4개, 30배)에서 재면, 텐서별 8비트로 평범한 채널 값의 34%가 0이 됩니다. 토큰별로 나누면 14%, 채널별이면 1%입니다.</p>
+    <p>가중치는 사정이 다릅니다. 가중치에도 큰 값이 있지만 그 정도가 덜하고, 채널별이나 그룹별 scale로 대부분 해결됩니다. 그래서 LLM 양자화의 어려움은 “가중치는 쉽고 활성값은 어렵다”로 요약되곤 합니다. 가중치만 줄이는 W4A16이 먼저 실용화되고, W8A8과 W4A4가 뒤따른 이유입니다.</p>
+    <div id="lab-heat"></div>
+    <div data-quiz="q3-out"></div>
+  </section>
+
+  <section id="mixed">
+    <h2>3. LLM.int8()의 해법</h2>
+    <p>Dettmers 등의 해법은 단순합니다. 활성값에서 절댓값이 기준(6)을 넘는 값이 있는 채널을 찾아, 그 채널들만 16비트로 따로 곱하고 나머지는 8비트로 곱해서 더합니다. 이상치 채널은 전체의 0.1% 정도라 16비트 부분은 작습니다.</p>
+    <div class="eq"><math display="block"><mi>X</mi><msup><mi>W</mi><mi>T</mi></msup><mo>=</mo><munder><munder><mrow><msub><mi>X</mi><mi>O</mi></msub><msubsup><mi>W</mi><mi>O</mi><mi>T</mi></msubsup></mrow><mo>⏟</mo></munder><mtext>16비트</mtext></munder><mo>+</mo><munder><munder><mrow><msub><mi>X</mi><mover><mi>O</mi><mo>‾</mo></mover></msub><msubsup><mi>W</mi><mover><mi>O</mi><mo>‾</mo></mover><mi>T</mi></msubsup></mrow><mo>⏟</mo></munder><mtext>8비트</mtext></munder></math></div>
+    <p>실습 코드 [3]에서 같은 층의 W8A8 출력 오차가 0.028에서 0.0025로 10분의 1이 됩니다. 이 방법으로 1,750억 파라미터 모델을 성능 손실 없이 8비트로 돌릴 수 있었습니다. 다만 실행 중에 이상치 채널을 골라 두 갈래로 나누는 일이 불규칙해서 속도 이득은 작았습니다. 이후 연구는 “이상치를 따로 빼지 않고 없애 버릴 수는 없을까”로 옮겨 갑니다. 5강의 SmoothQuant와 회전입니다.</p>
+  </section>
+
+  <section id="group">
+    <h2>4. 그룹 양자화와 숨은 비용</h2>
+    <p>4비트 이하 가중치에서는 출력 채널별 scale로도 부족해서, 한 행을 g개씩 잘라 그룹마다 scale을 둡니다. 대신 scale(보통 16비트)과 비대칭이면 zero-point도 저장해야 합니다. 값 하나가 실제로 차지하는 비트는 다음과 같습니다.</p>
+    <div class="eq"><math display="block"><msub><mi>b</mi><mtext>실제</mtext></msub><mo>=</mo><mi>b</mi><mo>+</mo><mfrac><mrow><msub><mi>b</mi><mtext>scale</mtext></msub><mo>+</mo><msub><mi>b</mi><mtext>zero</mtext></msub></mrow><mi>g</mi></mfrac></math></div>
+    <p>4비트, g = 128, 16비트 scale이면 4.125비트입니다. g = 32면 4.5비트로, 논문의 “4비트”가 실제로는 4.5비트일 수 있습니다. 실습 코드 [1]의 결과입니다.</p>
+<div class="scroll"><table>
+  <tr><th>가중치 4비트의 scale</th><th class="m">출력 오차</th><th class="m">값 하나당 비트</th></tr>
+  <tr><td>텐서별</td><td class="m">0.178</td><td class="m">4.000</td></tr>
+  <tr><td>출력 채널별</td><td class="m">0.128</td><td class="m">4.0625</td></tr>
+  <tr><td>그룹 128</td><td class="m">0.118</td><td class="m">4.125</td></tr>
+  <tr><td>그룹 32</td><td class="m">0.094</td><td class="m">4.500</td></tr>
+</table></div>
+    <p>그러므로 방법을 비교할 때는 같은 “4비트”끼리가 아니라 <b>값 하나당 실제 비트가 같은 조건</b>에서 비교해야 공정합니다. 그룹 32의 4비트와 그룹이 없는 5비트 중 어느 쪽이 나은지는 따져 봐야 할 문제입니다. 7강의 MXFP4, NVFP4 형식은 이 그룹 scale을 하드웨어 규격으로 만든 것입니다.</p>
+    <div id="lab-group"></div>
+    <div data-quiz="q3-bits"></div>
+  </section>
+
+  <section id="dynamic">
+    <h2>5. 정적 양자화와 동적 양자화</h2>
+    <p>활성값의 scale은 언제 정할까요. <b>정적 양자화</b>는 <button type="button" class="term" data-t="calib">보정 데이터</button>를 미리 넣어 범위를 재고 scale을 고정합니다. 실행 중에 할 일이 없어 빠르지만, 실제 입력이 보정 데이터와 다르면 범위를 벗어나 잘립니다. <b>동적 양자화</b>는 실행 중에 토큰마다 최댓값을 구해 scale을 정합니다. 입력에 맞춰지므로 정확하지만, 최댓값을 구하는 계산과 메모리 접근이 더 듭니다.</p>
+    <p>LLM은 입력이 다양하고 토큰마다 크기가 크게 달라서 토큰별 동적 양자화를 주로 씁니다. 가중치는 입력과 무관하니 언제나 정적입니다.</p>
+    <div data-quiz="q3-kv"></div>
+  </section>
+
+  <section id="practice">
+    <h2>6. 연습 문제</h2>
+    <div data-quiz="q3-1" data-title="문제 1"></div>
+    <div data-quiz="q3-2" data-title="문제 2"></div>
+    <h3>코드로 확인하기</h3>
+    <p>lesson3_practice.py에서 값 하나당 비트를 계산하고 LLM.int8() 방식의 분해를 구현합니다. qlib.py가 필요합니다. 입력은 qlib.make_layer가 만든 흉내 낸 층입니다. 실제 LLM은 아니므로 숫자의 크기보다 방법 사이의 차이를 보세요.</p>
+    <ul class="files"><li><a href="../code/lesson3_practice.py" download>lesson3_practice.py</a> (빈칸)</li><li><a href="../code/qlib.py" download>qlib.py</a> (함께 필요)</li><li><a href="../code/lesson3_solution.py" download>lesson3_solution.py</a> (풀이)</li></ul>
+    <div data-quiz="q3-code" data-title="실행 결과"></div>
+  </section>
+</main>
+<script src="../../assets/js/boot.js"></script>
+</body>
+</html>

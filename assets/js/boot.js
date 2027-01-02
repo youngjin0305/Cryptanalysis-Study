@@ -5,6 +5,7 @@ const FOLDERS = {
   'cryptoanalysis': ['ciphers.js', 'widgets.js', 'trail.js'],
   'paper-writing': ['fields.js'],
   'neural-cryptanalysis': ['common.js'],
+  'ai-quantization': ['common.js'],
 };
 const SUBJECTS = {}; // 각 분야의 course.js가 자기 정보를 넣는다
 const ROOT = new URL('../../', document.currentScript.src).href;

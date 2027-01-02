@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6강. 양자화 인식 학습과 극저비트 | AI 모델 양자화</title>
+<script src="../../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-subject="ai-quantization" data-lesson="6">
+<main>
+  <header class="lesson-head">
+    <h1><span>6강</span> 양자화 인식 학습과 극저비트</h1>
+    <p class="lead">학습이 끝난 모델을 양자화하는 PTQ는 3비트 아래에서 급격히 무너집니다. 양자화를 넣은 채로 학습하면 모델이 그 제약에 적응합니다. 이 강의에서는 반올림을 어떻게 미분하는지(STE), scale까지 학습하는 LSQ, 가중치를 −1, 0, 1로만 쓰는 1.58비트 모델, 양자화한 모델을 미세조정하는 QLoRA, 그리고 값 여러 개를 한꺼번에 양자화하는 벡터 양자화를 봅니다. 실습에서는 신경망 암호 분석에서 만든 SPECK 구별자를 삼진 가중치로 바꿉니다.</p>
+  </header>
+
+  <section id="why">
+    <h2>1. PTQ의 한계</h2>
+    <p>4강의 GPTQ나 5강의 회전은 출력 오차를 줄이는 데는 뛰어나지만, 모델이 양자화에 맞춰 스스로를 바꾸지는 못합니다. 2비트쯤 되면 반올림 오차가 가중치 크기와 비슷해져 보상할 여지가 없습니다. 실습 코드로 5라운드 SPECK-32/64 신경망 구별자(정확도 0.909)의 가중치를 반올림만 하면 다음과 같습니다.</p>
+<div class="scroll"><table>
+  <tr><th>가중치 비트 (PTQ, 채널별)</th><th class="m">8</th><th class="m">4</th><th class="m">3</th><th class="m">2</th><th class="m">삼진</th></tr>
+  <tr><td>시험 정확도</td><td class="m">0.909</td><td class="m">0.898</td><td class="m">0.872</td><td class="m">0.499</td><td class="m">0.499</td></tr>
+</table></div>
+    <p>2비트에서 정확도가 0.5, 곧 찍기 수준으로 떨어집니다. 대칭 2비트는 정수 −1, 0, 1만 쓰므로 사실상 삼진과 같습니다. <button type="button" class="term" data-t="qat">QAT</button>는 순전파에서 양자화한 가중치를 쓰고, 손실의 기울기로 원래 실수 가중치를 갱신합니다. 모델은 “양자화된 뒤에도 잘 맞는” 실수 가중치를 찾게 됩니다. 대가는 학습 데이터와 계산입니다. LLM이라면 수십억 토큰의 추가 학습이 필요할 수 있습니다.</p>
+  </section>
+
+  <section id="ste">
+    <h2>2. 미분할 수 없는 반올림: STE</h2>
+    <p>반올림 함수는 계단 모양이라 거의 모든 곳에서 기울기가 0이고, 계단이 바뀌는 곳에서는 정의되지 않습니다. 그대로 역전파하면 가중치에 기울기가 전혀 흐르지 않습니다. Bengio 등(2013)이 정리한 <button type="button" class="term" data-t="ste">STE</button>는 역전파할 때만 반올림을 항등 함수로 취급합니다.</p>
+    <div class="eq"><math display="block"><mtext>순전파</mtext><mo>:</mo><mspace width="0.4em"/><mover><mi>w</mi><mo>^</mo></mover><mo>=</mo><mi>s</mi><mo>·</mo><mi>round</mi><mo>(</mo><mi>clamp</mi><mo>(</mo><mi>w</mi><mo>/</mo><mi>s</mi><mo>,</mo><mo>−</mo><mi>Q</mi><mo>,</mo><mi>Q</mi><mo>)</mo><mo>)</mo><mspace width="2em"/><mtext>역전파</mtext><mo>:</mo><mspace width="0.4em"/><mfrac><mrow><mo>∂</mo><mover><mi>w</mi><mo>^</mo></mover></mrow><mrow><mo>∂</mo><mi>w</mi></mrow></mfrac><mo>≈</mo><mrow><mo>{</mo><mtable><mtr><mtd><mn>1</mn></mtd><mtd><mrow><mo>|</mo><mi>w</mi><mo>/</mo><mi>s</mi><mo>|</mo><mo>≤</mo><mi>Q</mi></mrow></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><mtext>잘린 곳</mtext></mtd></mtr></mtable></mrow></math></div>
+    <p>파이토치로는 <code>x + (x.round() − x).detach()</code> 한 줄입니다. 값은 x.round()와 같지만, detach()가 괄호 안의 기울기를 끊어 기울기는 x에서 그대로 흐릅니다. 잘린 곳의 기울기를 0으로 두는 것은 clamp가 알아서 합니다. 정당화는 근사적이지만 실제로 잘 동작해서, BinaryConnect(2015), XNOR-Net(2016), DoReFa-Net(2016)처럼 가중치를 1비트로 줄이려던 초기 연구부터 지금의 LLM QAT까지 거의 모든 QAT가 씁니다.</p>
+    <div id="lab-ste"></div>
+    <div data-quiz="q6-ste"></div>
+  </section>
+
+  <section id="lsq">
+    <h2>3. scale도 학습하기: LSQ</h2>
+    <p>2강에서 본 것처럼 scale(곧 클리핑 범위)을 어떻게 정하느냐가 저비트에서 결정적입니다. Esser 등(LSQ, ICLR 2020)은 scale s도 학습 파라미터로 둡니다. STE를 쓰면 ŵ를 s로 미분한 값이 나옵니다.</p>
+    <div class="eq"><math display="block"><mfrac><mrow><mo>∂</mo><mover><mi>w</mi><mo>^</mo></mover></mrow><mrow><mo>∂</mo><mi>s</mi></mrow></mfrac><mo>=</mo><mrow><mo>{</mo><mtable><mtr><mtd><mi>round</mi><mo>(</mo><mi>w</mi><mo>/</mo><mi>s</mi><mo>)</mo><mo>−</mo><mi>w</mi><mo>/</mo><mi>s</mi></mtd><mtd><mrow><mo>|</mo><mi>w</mi><mo>/</mo><mi>s</mi><mo>|</mo><mo>≤</mo><mi>Q</mi></mrow></mtd></mtr><mtr><mtd><mo>±</mo><mi>Q</mi></mtd><mtd><mtext>잘린 곳</mtext></mtd></mtr></mtable></mrow></math></div>
+    <p>범위 안의 값은 반올림이 어느 쪽으로 일어났느냐에 따라 s를 키우거나 줄이라고 하고, 잘린 값은 s를 키워 범위를 넓히라고 합니다. 둘의 줄다리기로 클리핑과 해상도의 균형점을 학습이 찾습니다. 한 가지 더, s 하나에 기울기가 수많은 가중치에서 모이므로 기울기가 너무 커집니다. LSQ는 s의 기울기에 g = 1/√(값의 개수 × Q)를 곱해 가중치와 학습 속도를 맞춥니다. 이 방법으로 ImageNet의 ResNet을 3비트로 줄여도 실수 모델 수준의 정확도를 냈습니다.</p>
+    <div data-quiz="q6-lsq"></div>
+  </section>
+
+  <section id="ternary">
+    <h2>4. 1.58비트: 삼진 가중치</h2>
+    <p>가중치가 −1, 0, 1 셋 중 하나면 값 하나에 log₂3 ≈ 1.58비트의 정보가 있습니다. 곱셈이 필요 없어집니다. 1을 곱하면 더하고, −1이면 빼고, 0이면 건너뜁니다. 실습에서도 QAT로 얻은 삼진 가중치의 약 38%가 0이라, 그만큼 계산이 줄어듭니다.</p>
+    <p>Microsoft 연구진은 LLM을 처음부터 이렇게 학습했습니다. BitNet b1.58(Ma 등, 2024)은 가중치 행렬마다 γ = 평균 |W|로 나눈 뒤 반올림해 [−1, 1]로 자르고(absmean), 활성값은 8비트로 둡니다. 2025년에는 20억 파라미터를 4조 토큰으로 학습한 공개 모델(BitNet b1.58 2B4T)이 비슷한 크기의 16비트 공개 모델과 견줄 만한 성능을 보였습니다. 다만 Ouyang 등(ACL 2025)은 작은 규모에서 재현해 보니 학습 초반에는 16비트와 같다가 토큰을 많이 볼수록 뒤처진다고 보고했습니다. 같은 크기에서 얼마나 오래 학습할 수 있는지가 아직 열린 질문입니다(8강).</p>
+    <p>삼진으로 만들 때 0으로 보낼 문턱을 어디에 둘지가 중요합니다. 문턱이 낮으면 0이 거의 없고 ±1의 크기가 제각각인 값을 하나로 뭉치게 되고, 높으면 정보가 너무 많이 0이 됩니다. 정규분포 가중치에서는 평균 |w|의 약 0.7배가 좋다는 결과(TWN, Li 등 2016)가 알려져 있습니다. 아래 도구로 확인해 보세요.</p>
+    <div id="lab-tern"></div>
+    <p>실습 코드 [3]은 학습이 끝난 실수 구별자에서 출발해 2 에포크만 QAT를 했습니다. PTQ에서 0.499였던 삼진 구별자가 <b>0.900</b>까지 돌아왔습니다(실수 0.909). 2026년에는 비슷한 생각으로 6라운드 SPECK 구별자의 가중치를 삼진, 활성값을 이진으로 만들어 연산 수를 약 14%로 줄인 연구(Xiong 등, arXiv 2603.05791)도 나왔습니다. 양자화가 암호 분석 도구 자체를 가볍게 만드는 데도 쓰인다는 예입니다.</p>
+    <div data-quiz="q6-tern"></div>
+  </section>
+
+  <section id="qlora">
+    <h2>5. 양자화한 채로 미세조정: QLoRA</h2>
+    <p>큰 모델을 미세조정하려면 가중치, 기울기, 옵티마이저 상태가 모두 메모리에 있어야 합니다. Dettmers 등(QLoRA, NeurIPS 2023)은 원래 가중치를 4비트로 얼려 두고, 작은 저랭크 행렬(LoRA)만 16비트로 학습했습니다. 650억 파라미터 모델을 48 GB GPU 한 장에서 미세조정할 수 있게 되었습니다.</p>
+    <p>여기서 쓴 4비트 형식이 <b>NF4</b>(NormalFloat4)입니다. 학습된 가중치가 대략 정규분포를 따른다면, 16개 값을 균등 간격이 아니라 <b>정규분포의 분위수</b>에 두는 것이 낫습니다. 값이 많이 몰린 0 근처에는 촘촘하게, 드문 꼬리에는 성기게 둡니다. 7강 실습에서 정규분포 값으로 재면 64개씩 묶은 absmax scale에서 MSE가 INT4 0.0116, FP4 0.0112, NF4 0.0085입니다. 또 그룹마다 있는 scale 자체를 한 번 더 8비트로 양자화해(double quantization) 부가 정보를 줄였습니다.</p>
+    <p>LLM에서도 QAT가 흔해졌습니다. 모델을 만든 회사가 QAT를 거친 4비트 모델을 직접 내놓고(예: Gemma 3의 QAT 모델, 2025), 처음부터 4비트 형식으로 가중치를 배포하기도 합니다(예: gpt-oss의 MXFP4 가중치, 2025). 양자화가 “배포 직전의 후처리”에서 “학습 과정의 일부”로 옮겨 가고 있습니다.</p>
+    <div data-quiz="q6-nf4"></div>
+  </section>
+
+  <section id="vq">
+    <h2>6. 벡터 양자화와 코드북</h2>
+    <p>지금까지는 값 하나씩 양자화했습니다(스칼라 양자화). 값 d개를 묶어 벡터로 보고, 미리 정한 K개의 대표 벡터(코드북) 중 가장 가까운 것의 번호만 저장할 수도 있습니다. 번호 하나에 log₂K비트이므로 값 하나당 log₂K / d비트입니다. 벡터 공간을 더 효율적으로 덮을 수 있어 같은 비트에서 오차가 작습니다. 특히 2비트 근처에서 스칼라 방식과 차이가 큽니다.</p>
+    <ul>
+      <li><b>AQLM</b>(Egiazarian 등, ICML 2024): 코드북 여러 개의 벡터를 더해 표현(additive quantization). 2비트 LLM의 정확도를 크게 올렸다.</li>
+      <li><b>QuIP#</b>(Tseng 등, ICML 2024): 하다마르로 비간섭성을 만든 뒤 8차원 <b>E8 격자</b>의 점을 코드북으로 쓴다. E8은 8차원에서 가장 빽빽한 구 채우기 격자다.</li>
+      <li><b>QTIP</b>(Tseng 등, NeurIPS 2024): 통신의 격자 부호화(trellis coded quantization)를 써서 긴 벡터를 작은 표 없이 양자화한다.</li>
+    </ul>
+    <p>단점은 속도입니다. 곱하기 전에 번호로 표를 찾아 값을 풀어야 해서 전용 커널이 필요하고, 배치가 크면 스칼라 방식보다 느릴 수 있습니다. 4강의 격자 관점과 함께, 부호 이론과 격자 이론을 아는 사람에게 유리한 분야입니다.</p>
+    <div data-quiz="q6-vq"></div>
+  </section>
+
+  <section id="practice">
+    <h2>7. 연습 문제</h2>
+    <div data-quiz="q6-1" data-title="문제 1"></div>
+    <h3>코드로 구현하기</h3>
+    <p>numpy와 PyTorch가 필요합니다(<code>pip install numpy torch</code>). lesson6_practice.py에서 STE 반올림과 LSQ로 양자화한 가중치를 채웁니다. distinguisher.py는 신경망 암호 분석 분야 3강의 구별자를 정리한 파일로, 처음 실행하면 5라운드 구별자를 학습해 nd5.pt로 저장합니다(CPU에서 1~2분). 전체가 CPU에서 3분쯤 걸립니다. 한 번 돌린 결과는 다음과 같습니다.</p>
+<div class="scroll"><table>
+  <tr><th>QAT (2 에포크)</th><th class="m">정확도</th><th class="m">0인 가중치</th></tr>
+  <tr><td>3비트</td><td class="m">0.908</td><td class="m">25%</td></tr>
+  <tr><td>2비트</td><td class="m">0.901</td><td class="m">39%</td></tr>
+  <tr><td>삼진</td><td class="m">0.900</td><td class="m">38%</td></tr>
+</table></div>
+    <ul class="files"><li><a href="../code/lesson6_practice.py" download>lesson6_practice.py</a> (빈칸)</li><li><a href="../code/distinguisher.py" download>distinguisher.py</a> (함께 필요)</li><li><a href="../code/speck.py" download>speck.py</a> (함께 필요)</li><li><a href="../code/lesson6_solution.py" download>lesson6_solution.py</a> (풀이)</li></ul>
+    <div data-quiz="q6-code" data-title="실행 결과"></div>
+  </section>
+</main>
+<script src="../../assets/js/boot.js"></script>
+</body>
+</html>

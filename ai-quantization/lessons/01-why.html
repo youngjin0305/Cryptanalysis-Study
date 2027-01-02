@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1강. 왜 양자화하는가 | AI 모델 양자화</title>
+<script src="../../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-subject="ai-quantization" data-lesson="1">
+<main>
+  <header class="lesson-head">
+    <h1><span>1강</span> 왜 양자화하는가</h1>
+    <p class="lead"><button type="button" class="term" data-t="quant">양자화</button>는 모델이 쓰는 수를 더 적은 비트로 나타내는 일입니다. 이 강의에서는 그렇게 해서 무엇이 얼마나 줄어드는지를 직접 계산합니다. 메모리, 전송량, 생성 속도, 에너지 네 가지입니다. 양자화 연구의 모든 기법은 이 비용을 줄이면서 정확도를 지키려는 시도입니다.</p>
+  </header>
+
+  <section id="cost">
+    <h2>1. 모델이 쓰는 자원</h2>
+    <p>신경망은 결국 큰 행렬 곱셈의 연속입니다. 한 층은 입력 x에 가중치 행렬 W를 곱하고, 비선형 함수를 거쳐 다음 층으로 넘깁니다. 이 과정에서 드는 비용은 네 가지로 나눌 수 있습니다.</p>
+<div class="scroll"><table>
+  <tr><th>비용</th><th>무엇이 정하나</th><th>양자화의 효과</th></tr>
+  <tr><td>저장 공간</td><td>파라미터 수 × 파라미터 하나의 비트</td><td>비트가 절반이면 절반</td></tr>
+  <tr><td>메모리 전송</td><td>한 번 계산할 때 메모리에서 읽는 바이트</td><td>읽을 바이트가 줄어 메모리에 막힌 계산이 빨라진다</td></tr>
+  <tr><td>연산</td><td>곱셈-덧셈 횟수와 한 번의 비용</td><td>하드웨어가 저비트 연산을 지원하면 같은 시간에 더 많이 계산한다</td></tr>
+  <tr><td>에너지</td><td>연산 에너지 + 데이터를 옮기는 에너지</td><td>둘 다 비트 수에 따라 줄어든다. 특히 옮기는 에너지가 크다</td></tr>
+</table></div>
+    <p>학습은 보통 32비트나 16비트 부동소수점으로 합니다. 그런데 학습이 끝난 모델을 쓸 때(추론)는 그만큼의 정밀도가 필요하지 않은 경우가 많습니다. 양자화는 이 여유를 비용 절감으로 바꿉니다. 대가는 정확도 손실이고, 이 손실을 얼마나 작게 만드느냐가 연구의 중심입니다.</p>
+  </section>
+
+  <section id="numbers">
+    <h2>2. 컴퓨터가 수를 나타내는 법</h2>
+    <p><b>정수</b>는 간격이 일정합니다. 8비트 부호 있는 정수(INT8)는 −128부터 127까지 256개 값을 1 간격으로 나타냅니다. 4비트(INT4)면 −8부터 7까지 16개입니다.</p>
+    <p><b>부동소수점</b>은 부호, 지수, 가수 세 부분으로 나뉩니다. 값은 (−1)<sup>부호</sup> × 1.가수 × 2<sup>지수 − 바이어스</sup>입니다. 지수 비트가 많으면 나타낼 수 있는 범위가 넓고, 가수 비트가 많으면 같은 범위 안에서 간격이 촘촘합니다. 값이 클수록 간격도 커진다는 점이 정수와 다릅니다.</p>
+<div class="scroll"><table>
+  <tr><th>형식</th><th class="m">부호</th><th class="m">지수</th><th class="m">가수</th><th>최댓값</th><th>1 근처 간격</th></tr>
+  <tr><td>FP32</td><td class="m">1</td><td class="m">8</td><td class="m">23</td><td>약 3.4 × 10³⁸</td><td>2⁻²³</td></tr>
+  <tr><td>FP16</td><td class="m">1</td><td class="m">5</td><td class="m">10</td><td>65,504</td><td>2⁻¹⁰</td></tr>
+  <tr><td>BF16</td><td class="m">1</td><td class="m">8</td><td class="m">7</td><td>약 3.4 × 10³⁸</td><td>2⁻⁷</td></tr>
+</table></div>
+    <p>BF16은 FP32의 위쪽 16비트를 그대로 잘라 낸 형식입니다. 범위는 FP32와 같고 정밀도만 낮습니다. 학습 중에는 값의 범위가 넓게 흔들리기 때문에 범위를 지키는 BF16이 FP16보다 다루기 쉬워서 지금 LLM 학습의 기본 형식이 되었습니다. 아래 도구에 수를 넣어 비트를 확인해 보세요.</p>
+    <div id="lab-bits"></div>
+    <div data-quiz="q1-fp"></div>
+  </section>
+
+  <section id="memory">
+    <h2>3. 메모리와 전송량</h2>
+    <p>파라미터가 N개이고 하나를 b비트로 저장하면 가중치 크기는 N × b / 8바이트입니다. 80억(8B) 파라미터 모델은 BF16으로 16 GB, INT4로 4 GB입니다. 700억(70B)이면 BF16으로 140 GB라서 80 GB 그래픽카드 한 장에 들어가지 않지만, INT4로는 35 GB라 들어갑니다. 실제로는 scale 같은 부가 정보가 조금 더 붙습니다(3강).</p>
+    <p>모델을 실행하면 가중치 말고도 메모리를 쓰는 것이 있습니다. 트랜스포머는 앞서 본 토큰의 키와 값을 저장해 두는데(<button type="button" class="term" data-t="kv">KV 캐시</button>), 문맥이 길고 동시에 처리하는 요청이 많으면 가중치보다 커지기도 합니다. 7강에서 다룹니다.</p>
+    <div id="lab-mem"></div>
+    <div data-quiz="q1-mem"></div>
+  </section>
+
+  <section id="bound">
+    <h2>4. 생성 속도는 메모리가 정한다</h2>
+    <p>언어 모델이 글을 만들 때는 토큰을 하나씩 만듭니다. 요청이 하나(배치 1)라면 토큰 하나를 만들 때마다 <b>모든 가중치를 메모리에서 한 번씩 읽어야</b> 합니다. 그런데 읽은 가중치 하나로 하는 계산은 곱셈-덧셈 한 번뿐입니다. 요즘 GPU는 1초에 읽을 수 있는 바이트보다 1초에 할 수 있는 연산이 수백 배 많기 때문에, 이때는 계산 장치가 놀면서 메모리를 기다립니다. 이런 상태를 <b>메모리에 막혔다(memory-bound)</b>고 합니다.</p>
+    <p>그래서 토큰 하나를 만드는 시간은 대략 (가중치 바이트) ÷ (메모리 대역폭)보다 짧을 수 없습니다. 대역폭이 1,000 GB/s이면 BF16 8B 모델은 1초에 최대 62.5토큰, INT4면 250토큰입니다. 비트를 4분의 1로 줄이면 속도 상한이 4배가 됩니다. 가중치만 4비트로 저장하고 곱하기 직전에 16비트로 되돌려 계산하는 방식(W4A16)이 널리 쓰이는 이유가 이것입니다. 계산은 그대로 16비트여도 읽는 양이 줄기 때문입니다.</p>
+    <p>반대로 긴 입력을 한꺼번에 처리하거나(prefill) 요청 여러 개를 묶으면, 가중치 한 번 읽을 때 여러 번 계산하므로 연산에 막힙니다(compute-bound). 이때 빨라지려면 활성값까지 저비트로 바꿔 저비트 연산기를 써야 합니다(W8A8, W4A4). 어느 쪽에 막히는지 계산하는 법은 7강에서 봅니다.</p>
+    <div data-quiz="q1-tok"></div>
+  </section>
+
+  <section id="energy">
+    <h2>5. 에너지와 칩 면적</h2>
+    <p>Horowitz(ISSCC 2014)가 45 nm 공정에서 잰 연산 한 번의 에너지는 양자화 강의에서 자주 인용됩니다. 절대값은 공정마다 다르지만 비율은 지금도 비슷합니다.</p>
+    <div id="lab-energy"></div>
+    <p>두 가지를 읽을 수 있습니다. 첫째, 같은 연산이라도 8비트 정수가 32비트 부동소수점보다 덧셈은 30배, 곱셈은 18배쯤 적게 듭니다. 곱셈기의 면적은 비트 수의 제곱에 가깝게 늘어서, 같은 칩 면적에 저비트 곱셈기를 훨씬 많이 넣을 수 있습니다. 둘째, <b>칩 밖 메모리(DRAM)에서 32비트를 읽는 에너지는 곱셈 한 번의 수백 배</b>입니다. 데이터를 덜 옮기는 것이 에너지를 줄이는 가장 큰 방법이고, 양자화는 바로 그것을 합니다.</p>
+    <div data-quiz="q1-energy"></div>
+  </section>
+
+  <section id="what">
+    <h2>6. 무엇을 양자화하나</h2>
+    <p>양자화할 수 있는 대상은 성질이 서로 다릅니다.</p>
+<div class="scroll"><table>
+  <tr><th>대상</th><th>성질</th><th>어려운 점</th></tr>
+  <tr><td>가중치</td><td>학습 뒤 고정된다. 미리 천천히 양자화할 수 있다</td><td>4비트 아래로 내려가면 정확도가 급히 떨어진다</td></tr>
+  <tr><td><button type="button" class="term" data-t="act">활성값</button></td><td>입력마다 달라진다. 실행 중에 바로 양자화해야 한다</td><td>LLM에는 특정 채널이 수십 배 큰 <button type="button" class="term" data-t="outlier">이상치</button>가 있다(3강)</td></tr>
+  <tr><td>KV 캐시</td><td>토큰마다 쌓인다. 긴 문맥에서 메모리의 대부분</td><td>키에 채널 방향 이상치가 있다(7강)</td></tr>
+  <tr><td>기울기, 옵티마이저 상태</td><td>학습할 때만 있다</td><td>작은 값이 0이 되면 학습이 멈춘다(7강)</td></tr>
+</table></div>
+    <p>논문은 설정을 <b>W4A16</b>, <b>W8A8</b>, <b>W4A4KV4</b>처럼 적습니다. W 뒤는 가중치 비트, A 뒤는 활성값 비트, KV 뒤는 KV 캐시 비트입니다. 기법은 학습이 끝난 모델을 그대로 양자화하는 <button type="button" class="term" data-t="ptq">PTQ</button>와, 양자화를 넣고 다시 학습하는 <button type="button" class="term" data-t="qat">QAT</button>로 크게 나뉩니다. 2~5강이 PTQ, 6강이 QAT입니다.</p>
+    <div data-quiz="q1-1" data-title="문제 1"></div>
+  </section>
+
+  <section id="practice">
+    <h2>7. 연습 문제</h2>
+    <div data-quiz="q1-2" data-title="문제 2"></div>
+    <h3>코드로 계산하기</h3>
+    <p>numpy만 있으면 됩니다. lesson1_practice.py에서 모델 크기, 토큰 속도 상한, FP16 비트 나누기를 채웁니다.</p>
+    <ul class="files"><li><a href="../code/lesson1_practice.py" download>lesson1_practice.py</a> (빈칸)</li><li><a href="../code/lesson1_solution.py" download>lesson1_solution.py</a> (풀이)</li></ul>
+    <div data-quiz="q1-code" data-title="실행 결과"></div>
+  </section>
+</main>
+<script src="../../assets/js/boot.js"></script>
+</body>
+</html>
