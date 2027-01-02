@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4강. 평가와 해석 | 신경망 암호 분석</title>
+<script src="../../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-subject="neural-cryptanalysis" data-lesson="4">
+<main>
+  <header class="lesson-head">
+    <h1><span>4강</span> 평가와 해석</h1>
+    <p class="lead">정확도 숫자 하나로는 많은 것을 알 수 없습니다. 이 강의에서는 구별자의 성능을 믿을 수 있게 재는 법, 약한 구별자 여러 번을 합치는 법, 그리고 <b>신경망이 DDT 구별자를 넘을 때 무엇을 보고 있는지</b>를 다룹니다. 이 분야 논문의 절반 가까이가 이 질문에서 나왔습니다.</p>
+  </header>
+
+  <section id="metric">
+    <h2>1. 정확도, TPR, TNR</h2>
+    <p>Real과 Random을 반반 섞으면 정확도는 <button type="button" class="term" data-t="tpr">TPR과 TNR</button>의 평균입니다. 정확도가 같아도 두 값의 구성은 다를 수 있습니다. Gohr의 7라운드 구별자는 정확도 0.614인데 TPR은 0.529밖에 되지 않습니다. Real 쌍의 절반 가까이를 놓치는 대신 Random은 잘 맞힙니다.</p>
+    <p>이유는 판정 기준 Z &gt; 0.5에 있습니다. 기준을 옮기면 TPR과 TNR이 서로 바뀝니다. 아래 도구는 로그 오즈가 정규분포를 따른다고 단순화한 모형입니다. Real의 로그 오즈는 평균 +μ, Random은 −μ이고 표준편차는 σ입니다.</p>
+    <div id="lab-threshold"></div>
+    <div data-quiz="n4-tpr"></div>
+  </section>
+
+  <section id="error">
+    <h2>2. 오차 범위와 유의성</h2>
+    <p>시험 데이터 n개로 잰 정확도 p̂는 참값 p 근처에서 흔들립니다. 흔들림의 표준편차는 √(p(1 − p) / n)입니다. 논문에는 보통 ±2배 표준편차(약 95% 구간)를 함께 적습니다.</p>
+    <p>0.5와 다른지 볼 때는 z = (p̂ − 0.5) / √(0.25 / n)를 봅니다. z가 클수록 우연으로 설명하기 어렵습니다. 한 번의 실험에 대해서는 z &gt; 3 정도를 기준으로 삼지만, 설정을 여러 개 시험하고 가장 좋은 것을 골랐다면 더 큰 z가 필요합니다. 8라운드처럼 정확도가 0.51 근처인 구별자를 주장하려면 시험 데이터가 수백만 개 필요합니다.</p>
+    <div id="lab-err"></div>
+    <p>또 하나 흔들리는 것이 있습니다. 같은 설정이라도 시드(초기 가중치와 데이터 순서)를 바꾸면 학습된 구별자가 달라집니다. 시드를 여러 개 써서 평균과 표준편차를 함께 적어야 두 방법의 차이가 실제인지 판단할 수 있습니다.</p>
+    <div data-quiz="n4-err"></div>
+  </section>
+
+  <section id="combine">
+    <h2>3. 여러 쌍의 점수 합치기</h2>
+    <p>7라운드 구별자 하나로는 쌍 하나를 거의 판정하지 못합니다. 하지만 같은 키로 암호화한 쌍 k개를 모으면 달라집니다. 각 쌍의 <button type="button" class="term" data-t="logit">로그 오즈</button>를 더합니다.</p>
+    <div class="eq"><math display="block"><mi>S</mi><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>k</mi></munderover><msub><mi>log</mi><mn>2</mn></msub><mfrac><msub><mi>Z</mi><mi>i</mi></msub><mrow><mn>1</mn><mo>−</mo><msub><mi>Z</mi><mi>i</mi></msub></mrow></mfrac></math></div>
+    <p>S &gt; 0이면 Real로 판정합니다. Z<sub>i</sub>가 정확한 확률이고 쌍들이 독립이라면, 이 합은 “모두 Real일 가능성 대 모두 Random일 가능성”의 로그 비입니다. 그래서 곱셈 대신 덧셈으로 증거를 모을 수 있습니다. Gohr는 이것을 휴리스틱으로 썼고, 이후 Gohr, Leander, Neumann(2022)은 이 가정 아래 정확히 맞는 식임을 정리했습니다.</p>
+    <p>왜 강해지는지는 위의 정규분포 모형으로 볼 수 있습니다. k개를 더하면 평균은 k배, 표준편차는 √k배가 되므로, 평균을 표준편차로 나눈 값이 √k배로 커집니다. 약한 구별자라도 쌍을 충분히 모으면 거의 확실하게 판정합니다.</p>
+    <div id="lab-combine"></div>
+    <p>실습 코드의 5라운드 구별자(정확도 0.906)로 재 보면 k = 2에서 0.966, k = 4에서 0.994, k = 8에서 0.9999가 나옵니다. 5강의 키 복구는 바로 이 합을 키 후보의 점수로 씁니다.</p>
+    <div data-quiz="n4-combine"></div>
+  </section>
+
+  <section id="realdiff">
+    <h2>4. Real differences 실험</h2>
+    <p>3강에서 신경망이 DDT 구별자를 넘었습니다. 정말 차분 말고 다른 것을 볼까요? Gohr는 이를 확인하려고 Random 클래스를 바꿨습니다.</p>
+    <ul>
+      <li>Real: 지금까지와 같습니다.</li>
+      <li>Random: Real 쌍을 만든 뒤, 두 암호문에 <b>같은 무작위 값 M</b>을 XOR합니다. (C ⊕ M, C′ ⊕ M)의 차분은 C ⊕ C′ 그대로입니다.</li>
+    </ul>
+    <p>두 클래스의 차분 분포가 완전히 같으므로 차분만 보는 구별자는 데이터가 무한해도 0.5입니다. 그런데 신경망은 5라운드 약 0.70, 6라운드 약 0.60, 7라운드 약 0.55를 냈습니다. 신경망은 <b>암호문 값 자체에 남은 흔적</b>도 씁니다.</p>
+    <p>실습 코드에서 이 데이터로 처음부터 학습하면 몇 에포크 동안 0.5에 머뭅니다. 이미 학습한 5라운드 구별자에서 출발해 더 학습하면 금방 0.7을 넘습니다. 비슷한 과제에서 배운 것을 가져오는 전이 학습입니다. 라운드를 늘릴 때도 같은 요령을 씁니다(7강).</p>
+    <div data-quiz="n4-real"></div>
+  </section>
+
+  <section id="what">
+    <h2>5. 신경망이 배운 것</h2>
+    <h3>부정 차분과 값 정보 (Benamira 등, EUROCRYPT 2021)</h3>
+    <p>5라운드 구별자가 확신하는 쌍(Z &gt; 0.9)을 모아 마지막 한두 라운드를 되돌려 보면, 3, 4라운드 중간 상태에서 특정 비트의 차분이 강하게 치우쳐 있습니다. 일부 비트만 정한 차분, 즉 <b>부정 차분</b>입니다. 이 부정 차분을 만족하는 쌍은 신경망이 99% 이상 Real로 판정합니다. 이 부정 차분만으로 다시 학습해도 96.57%가 나왔습니다.</p>
+    <p>이들은 또 첫 층이 ΔL, ΔV, V, V′(V = C<sub>L</sub> ⊕ C<sub>R</sub>)를 계산한다는 것을 보였고, 신경망이 아닌 모델(부정 차분 마스크로 만든 표와 LightGBM)로 5라운드 0.923, 6라운드 0.779를 냈습니다. 신경망의 0.929, 0.788에 가깝습니다. 결론은 “신경망이 완전히 새로운 성질을 찾았다기보다, 차분과 값 정보를 효율적으로 함께 쓴다”였습니다.</p>
+    <h3>마지막 덧셈의 입력값 (Bao 등, ASIACRYPT 2023)</h3>
+    <p>Bao, Lu, Yao, Zhang은 그 값 정보가 정확히 무엇인지 밝혔습니다. 암호문에서 키 없이 얻을 수 있는 마지막 모듈러 덧셈의 입력 일부가 차분의 전파 조건(올림수가 생기는지)을 알려 줍니다. 이 규칙을 DDT 구별자에 넣자 신경망과 같거나 더 높은 정확도가 나왔습니다.</p>
+<div class="scroll"><table>
+  <tr><th>구별자</th><th class="m">5라운드</th><th class="m">6라운드</th><th class="m">7라운드</th><th class="m">8라운드</th></tr>
+  <tr><td>DDT 구별자</td><td class="m">0.9107</td><td class="m">0.7584</td><td class="m">0.5913</td><td class="m">0.5116</td></tr>
+  <tr><td>신경망</td><td class="m">0.9273</td><td class="m">0.7876</td><td class="m">0.6155</td><td class="m">0.5135</td></tr>
+  <tr><td>덧셈 입력값을 아는 DDT 구별자</td><td class="m">0.9362</td><td class="m">0.7949</td><td class="m">0.6237</td><td class="m">0.5187</td></tr>
+</table></div>
+    <p>2026년에는 Hwang 등이 학습된 SPECK 구별자를 푸리에 분석으로 풀어, 신경망이 강하게 쓰는 비트 패리티들이 모듈러 덧셈의 올림수·내림수 조건과 대응한다는 것을 보였습니다.</p>
+    <h3>차분만 쓸 수 있는 암호 (Gohr, Leander, Neumann, 2022)</h3>
+    <p>반대로 신경망이 차분 이상을 <b>쓸 수 없는</b> 암호도 있습니다. 암호문을 키 없이 변환해 “값 ⊕ 독립적인 키 비트” 꼴로 만들 수 있으면, 암호문 쌍의 분포가 가진 정보는 차분 분포와 같습니다. 키 교대 암호(라운드 키가 독립일 때)와 한 라운드를 되돌린 SIMON 같은 Feistel 암호가 여기에 해당합니다. 실제로 SIMON-32/64에서 신경망은 9, 10, 11라운드에 0.661, 0.567, 0.520, DDT 구별자는 0.663, 0.568, 0.520이었습니다. SPECK은 마지막 덧셈 때문에 이 부류에 들지 않습니다.</p>
+    <div data-quiz="n4-1" data-title="문제 1"></div>
+  </section>
+
+  <section id="multi">
+    <h2>6. 여러 쌍을 한 번에 넣으면</h2>
+    <p>신경망에 쌍 하나가 아니라 k쌍을 한꺼번에 넣어 학습하는 연구가 많습니다. 예를 들어 Zhang, Wang, Wang(2024)은 SPECK 8라운드에서 16쌍을 넣어 0.5853을 보고했습니다. 숫자는 높아 보이지만 비교 대상이 중요합니다.</p>
+    <ul>
+      <li>쌍 하나짜리 구별자와 그대로 비교하면 불공정합니다. 한쪽은 정보를 16배 받았습니다.</li>
+      <li>공정한 기준선은 <b>쌍 하나짜리 구별자로 16쌍을 각각 점수 매기고 로그 오즈를 더한 것</b>입니다.</li>
+    </ul>
+    <p>Gohr, Leander, Neumann은 이 기준선으로 여러 논문을 다시 비교했고, 여러 쌍을 한꺼번에 넣어서 얻는 이득은 “있어도 아주 작거나 없다”고 결론 내렸습니다. 이후 2024년의 서베이와 2026년의 입력 표현 서베이도 “같은 데이터 양과 같은 비용에서 비교하라”를 핵심 권고로 꼽습니다.</p>
+    <div data-quiz="n4-2" data-title="문제 2"></div>
+  </section>
+
+  <section id="practice">
+    <h2>7. 연습 문제</h2>
+    <h3>코드로 구현하기</h3>
+    <p>lesson4_practice.py에서 정확도, TPR, TNR 계산, 로그 오즈 합치기, Real differences 데이터 만들기를 채웁니다. neural.py가 3강의 5라운드 구별자를 불러오거나 새로 학습합니다. 전체 실행에 CPU로 2~3분 걸립니다.</p>
+    <ul class="files"><li><a href="../code/lesson4_practice.py" download>lesson4_practice.py</a> (빈칸)</li><li><a href="../code/neural.py" download>neural.py</a>, <a href="../code/speck.py" download>speck.py</a> (함께 필요)</li><li><a href="../code/lesson4_solution.py" download>lesson4_solution.py</a> (풀이)</li></ul>
+    <div data-quiz="n4-code" data-title="실행 결과"></div>
+  </section>
+</main>
+<script src="../../assets/js/boot.js"></script>
+</body>
+</html>

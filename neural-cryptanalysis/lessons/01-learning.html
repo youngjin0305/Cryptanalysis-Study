@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1강. 구별 문제를 학습 문제로 | 신경망 암호 분석</title>
+<script src="../../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-subject="neural-cryptanalysis" data-lesson="1">
+<main>
+  <header class="lesson-head">
+    <h1><span>1강</span> 구별 문제를 학습 문제로</h1>
+    <p class="lead">차분 분석에서는 분석가가 좋은 차분을 찾고 판정 규칙을 직접 정했습니다. 신경망 암호 분석은 <b>판정 규칙을 데이터에서 학습</b>시킵니다. 이 강의에서는 그 학습이 무엇을 하는지 작은 예로 확인합니다.</p>
+  </header>
+
+  <section id="why">
+    <h2>1. 왜 신경망인가</h2>
+    <p>블록 암호를 분석한다는 것은 결국 <b>이상적인 무작위 치환과 다르게 행동하는 성질</b>을 찾는 일입니다. 차분 분석과 선형 분석은 그런 성질의 대표입니다. 문제는 좋은 성질을 찾는 데 분석가의 경험과 MILP, SAT 같은 탐색 도구가 많이 필요하다는 점입니다.</p>
+    <p>그래서 2000년대부터 머신러닝으로 이 과정을 자동화하려는 시도가 있었습니다. 평문과 암호문을 그대로 넣고 키나 평문을 맞히게 하는 방식이 많았는데, 장난감 암호나 라운드를 크게 줄인 암호 말고는 의미 있는 결과가 없었습니다. 이유는 암호의 설계 목표에 있습니다.</p>
+    <ul>
+      <li>이미지나 문장에서는 비슷한 입력이 비슷한 출력을 냅니다. 머신러닝은 이 성질에 기대어 일반화합니다.</li>
+      <li>좋은 암호는 입력 한 비트만 바뀌어도 출력의 절반이 바뀌도록 만듭니다. 기댈 곳이 없습니다.</li>
+    </ul>
+    <p>2019년 Gohr는 문제를 바꿨습니다. 암호문 하나가 아니라 <b>암호문 쌍</b>을 보여 주고, “이 쌍은 정해진 입력 차분을 가진 평문 쌍에서 나왔는가, 아닌가”를 맞히게 했습니다. 차분 분석이 보는 것을 그대로 학습 문제로 옮긴 것입니다. 이 방식으로 라운드를 줄인 SPECK-32/64에서 기존 차분 공격보다 적은 계산으로 키를 찾았고, 이후 이 분야를 차분-신경망 암호 분석(differential-neural cryptanalysis)이라고 부르게 되었습니다.</p>
+  </section>
+
+  <section id="dist">
+    <h2>2. 구별자와 우위</h2>
+    <p><button type="button" class="term" data-t="distinguisher">구별자</button> D는 데이터를 보고 0 또는 1을 답합니다. 1은 “실제 암호에서 나왔다”, 0은 “무작위에서 나왔다”입니다. 구별자가 얼마나 좋은지는 <button type="button" class="term" data-t="advantage">우위</button>로 잽니다.</p>
+    <div class="eq"><math display="block"><mi>Adv</mi><mo>=</mo><mo>|</mo><mi>Pr</mi><mo>[</mo><mi>D</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mtext>암호</mtext><mo>]</mo><mo>−</mo><mi>Pr</mi><mo>[</mo><mi>D</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mtext>무작위</mtext><mo>]</mo><mo>|</mo></math></div>
+    <p>안전한 암호라면 현실적인 시간 안에 도는 어떤 구별자도 우위가 거의 0이어야 합니다. 찍어서 맞히는 것보다 나을 수 없다는 뜻입니다.</p>
+    <p>머신러닝에서는 우위 대신 <b>정확도</b>를 씁니다. 실제 암호의 데이터(Real)와 무작위 데이터(Random)를 반반 섞어 보여 주면 다음 관계가 성립합니다.</p>
+    <div class="eq"><math display="block"><mtext>정확도</mtext><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>(</mo><mi>Pr</mi><mo>[</mo><mi>D</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mtext>Real</mtext><mo>]</mo><mo>+</mo><mi>Pr</mi><mo>[</mo><mi>D</mi><mo>=</mo><mn>0</mn><mo>∣</mo><mtext>Random</mtext><mo>]</mo><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>+</mo><mfrac><mi>Adv</mi><mn>2</mn></mfrac></math></div>
+    <p>그래서 정확도 0.5는 우위 0이고, 정확도 0.6은 우위 0.2입니다. 정확도가 0.5보다 조금이라도 확실히 크면 구별자입니다.</p>
+    <div data-quiz="n1-adv"></div>
+  </section>
+
+  <section id="classify">
+    <h2>3. 이진 분류와 시그모이드</h2>
+    <p>신경망 구별자는 입력 x를 받아 실수 z 하나를 계산하고, <button type="button" class="term" data-t="sigmoid">시그모이드</button>로 0과 1 사이의 값 Z로 바꿉니다.</p>
+    <div class="eq"><math display="block"><mi>Z</mi><mo>=</mo><mi>σ</mi><mo>(</mo><mi>z</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>z</mi></mrow></msup></mrow></mfrac></math></div>
+    <p>Z는 “Real일 가능성”으로 읽고, Z &gt; 0.5이면 Real로 판정합니다. 반대로 Z에서 z를 되찾는 식이 <button type="button" class="term" data-t="logit">로그 오즈</button>입니다. 3강부터 여러 쌍의 점수를 더할 때 계속 씁니다. 이 분야에서는 밑을 2로 쓰는 일이 많습니다.</p>
+    <div class="eq"><math display="block"><msub><mi>log</mi><mn>2</mn></msub><mfrac><mi>Z</mi><mrow><mn>1</mn><mo>−</mo><mi>Z</mi></mrow></mfrac></math></div>
+    <div id="lab-sigmoid"></div>
+    <div data-quiz="n1-sig"></div>
+  </section>
+
+  <section id="loss">
+    <h2>4. 손실과 경사하강법</h2>
+    <p>학습이란 모델의 가중치 θ를 바꿔 예측을 정답에 가깝게 만드는 것입니다. 얼마나 틀렸는지는 <button type="button" class="term" data-t="loss">손실 함수</button>로 잽니다. 이진 분류에서 가장 흔한 것은 이진 교차 엔트로피입니다. 정답이 y(0 또는 1)이고 예측이 Z일 때 한 데이터의 손실은 다음과 같습니다.</p>
+    <div class="eq"><math display="block"><mi>L</mi><mo>=</mo><mo>−</mo><mo>[</mo><mi>y</mi><mi>ln</mi><mi>Z</mi><mo>+</mo><mo>(</mo><mn>1</mn><mo>−</mo><mi>y</mi><mo>)</mo><mi>ln</mi><mo>(</mo><mn>1</mn><mo>−</mo><mi>Z</mi><mo>)</mo><mo>]</mo></math></div>
+    <p>정답이 Real(y = 1)이면 −ln Z만 남습니다. Z = 0.9라고 자신 있게 맞히면 0.105, Z = 0.1이라고 자신 있게 틀리면 2.303입니다. 틀린 확신에 큰 벌을 주는 식입니다. Gohr는 평균 제곱 오차 (Z − y)²를 썼는데, 어느 쪽이든 잘 학습됩니다.</p>
+    <p><button type="button" class="term" data-t="gd">경사하강법</button>은 손실을 가중치로 미분한 값(기울기)의 반대 방향으로 가중치를 조금씩 옮깁니다. 옮기는 폭이 학습률 η입니다.</p>
+    <div class="eq"><math display="block"><mi>θ</mi><mo>←</mo><mi>θ</mi><mo>−</mo><mi>η</mi><mo>·</mo><mfrac><mrow><mo>∂</mo><mi>L</mi></mrow><mrow><mo>∂</mo><mi>θ</mi></mrow></mfrac></math></div>
+    <p>실제로는 데이터 전체가 아니라 수천 개씩 묶은 배치마다 평균 손실로 한 걸음씩 갑니다. 데이터 전체를 한 번 다 보는 것을 한 에포크라고 합니다. 층이 여러 개면 미분을 출력 쪽부터 한 층씩 거꾸로 계산하는데, 이것이 역전파입니다. 파이토치 같은 도구가 자동으로 해 줍니다.</p>
+    <div data-quiz="n1-loss"></div>
+  </section>
+
+  <section id="hidden">
+    <h2>5. 은닉층이 필요한 이유</h2>
+    <p>가장 단순한 분류기는 로지스틱 회귀입니다. z = w·x + b 한 줄이라서 입력 공간을 직선(평면) 하나로 나눕니다. 그런데 암호에서 중요한 XOR은 직선 하나로 나눌 수 없습니다. x₀ ⊕ x₁이 1인 점 (0, 1), (1, 0)과 0인 점 (0, 0), (1, 1)은 대각선으로 엇갈려 있기 때문입니다.</p>
+    <p>중간에 은닉층을 하나 넣고 그 뒤에 ReLU 같은 비선형 함수를 두면, 여러 직선을 조합해 XOR도 표현할 수 있습니다. 아래에서 두 모델을 직접 학습시켜 보세요.</p>
+    <div id="lab-xor"></div>
+    <p>신경망 구별자가 암호문 쌍에서 차분(XOR)과 그 주변의 규칙을 찾아내려면 이런 비선형 층이 여러 개 필요합니다. 3강의 구조가 그런 층을 쌓은 것입니다.</p>
+    <div data-quiz="n1-xor"></div>
+  </section>
+
+  <section id="split">
+    <h2>6. 학습, 검증, 시험 데이터</h2>
+    <p>모델은 본 데이터에만 맞춰질 수 있습니다. 이것이 <button type="button" class="term" data-t="overfit">과적합</button>입니다. 그래서 데이터를 세 가지로 나눕니다.</p>
+<div class="scroll"><table>
+  <tr><th>데이터</th><th>쓰임</th></tr>
+  <tr><td>학습(train)</td><td>가중치를 바꾸는 데 씁니다.</td></tr>
+  <tr><td>검증(validation)</td><td>에포크 수, 학습률, 구조 같은 설정을 고르는 데 씁니다.</td></tr>
+  <tr><td>시험(test)</td><td>모든 설정을 정한 뒤 마지막에 한 번만 씁니다. 논문에 적는 숫자입니다.</td></tr>
+</table></div>
+    <p>검증 데이터로 가장 좋은 에포크를 골랐다면, 그 검증 정확도는 조금 부풀려져 있습니다. 여러 번 본 데이터에서 가장 운 좋은 값을 고른 셈이기 때문입니다. 암호 분석에는 좋은 점이 하나 있습니다. 키와 평문을 새로 뽑으면 <b>데이터를 원하는 만큼 새로 만들 수 있습니다.</b> Gohr는 학습에 10⁷쌍, 검증에 10⁶쌍을 썼습니다. 시험 데이터도 새로 만들면 되므로 따로 두지 않을 이유가 없습니다.</p>
+    <div data-quiz="n1-1" data-title="문제 1"></div>
+  </section>
+
+  <section id="practice">
+    <h2>7. 연습 문제</h2>
+    <div data-quiz="n1-2" data-title="문제 2"></div>
+    <h3>코드로 구현하기</h3>
+    <p>lesson1_practice.py에서 로지스틱 회귀의 경사하강법과 은닉층 신경망의 역전파를 numpy로 채웁니다. 파이토치가 자동으로 해 주는 일을 한 번은 손으로 해 보는 것이 목적입니다.</p>
+    <ul class="files"><li><a href="../code/lesson1_practice.py" download>lesson1_practice.py</a> (빈칸)</li><li><a href="../code/lesson1_solution.py" download>lesson1_solution.py</a> (풀이)</li></ul>
+    <div data-quiz="n1-code" data-title="실행 결과"></div>
+  </section>
+</main>
+<script src="../../assets/js/boot.js"></script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3강. 신경망 구별자 만들기 | 신경망 암호 분석</title>
+<script src="../../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-subject="neural-cryptanalysis" data-lesson="3">
+<main>
+  <header class="lesson-head">
+    <h1><span>3강</span> 신경망 구별자 만들기</h1>
+    <p class="lead">신경망 구별자는 데이터, 신경망 구조, 학습 세 부분으로 이루어집니다. Gohr(CRYPTO 2019)의 설계를 하나씩 뜯어보고, 파이썬으로 5라운드 SPECK 구별자를 직접 학습시킵니다. CPU로 1~2분이면 정확도 0.9를 넘깁니다.</p>
+  </header>
+
+  <section id="data">
+    <h2>1. 차분 데이터셋</h2>
+    <p>데이터 하나는 암호문 쌍 (C, C′)과 레이블 y입니다. 쌍마다 키를 새로 뽑습니다.</p>
+<div class="scroll"><table>
+  <tr><th>클래스</th><th>만드는 법</th></tr>
+  <tr><td>Real (y = 1)</td><td>평문 P를 뽑고 P′ = P ⊕ α로 정한 뒤, 같은 키로 암호화합니다. α는 입력 차분 (0040, 0000)입니다.</td></tr>
+  <tr><td>Random (y = 0)</td><td>평문 P와 P′를 따로 뽑아 같은 키로 암호화합니다.</td></tr>
+</table></div>
+    <p>Random도 실제 SPECK으로 암호화한다는 점이 중요합니다. 암호문 하나만 보면 두 클래스가 똑같이 분포합니다. 다른 것은 <b>두 암호문 사이의 관계</b>뿐이므로, 신경망은 그 관계만 보고 판정해야 합니다.</p>
+    <p>이 문제를 차분 분석의 말로 바꾸면 다중 차분(multiple differential) 구별입니다. 출력 차분 하나를 정해 놓고 세는 것이 아니라, 입력 차분 α에서 나오는 출력 쌍 전체의 분포가 무작위와 다른지를 봅니다. 아래 도구로 데이터를 들여다보세요. 라운드가 적으면 눈으로도 Real이 보이지만, 5라운드쯤이면 보이지 않습니다.</p>
+    <div id="lab-data"></div>
+    <div data-quiz="n3-data"></div>
+  </section>
+
+  <section id="input">
+    <h2>2. 입력 표현</h2>
+    <p>암호문 쌍 64비트를 4 × 16 행렬로 놓습니다. 행 네 개가 워드 C<sub>L</sub>, C<sub>R</sub>, C′<sub>L</sub>, C′<sub>R</sub>이고, 열 16개가 비트 자리입니다. 파이토치에서는 채널 4개, 길이 16인 1차원 데이터입니다.</p>
+    <p>첫 층은 <b>폭 1 합성곱</b>입니다. 필터 하나가 같은 비트 자리의 4비트(C<sub>L</sub>[j], C<sub>R</sub>[j], C′<sub>L</sub>[j], C′<sub>R</sub>[j])만 보고 값을 하나 냅니다. 같은 필터를 16자리 모두에 똑같이 씁니다. 그래서 이 층은 C<sub>L</sub> ⊕ C′<sub>L</sub> 같은 비트별 함수를 쉽게 배우고, “이 데이터는 16비트 워드로 되어 있다”는 사실을 신경망에 알려 줍니다. 필터는 32개입니다.</p>
+    <p>나중에 Benamira 등(EUROCRYPT 2021)은 학습된 첫 층이 실제로 ΔL = C<sub>L</sub> ⊕ C′<sub>L</sub>, ΔV, 그리고 V = C<sub>L</sub> ⊕ C<sub>R</sub> 같은 값을 계산한다는 것을 보였습니다. V는 마지막 라운드의 R 계산을 키 없이 되돌린 값(R<sub>r−1</sub> ⋘ 2)입니다. 4강에서 다시 봅니다.</p>
+    <div data-quiz="n3-width1"></div>
+  </section>
+
+  <section id="net">
+    <h2>3. 신경망 구조</h2>
+    <p>구조는 세 부분입니다.</p>
+    <ol>
+      <li><b>입력층</b>: 폭 1 합성곱(필터 32개) → 배치 정규화 → ReLU. 출력은 32 × 16입니다.</li>
+      <li><b>잔차 탑</b>: 잔차 블록을 여러 개 쌓습니다. 블록 하나는 [폭 3 합성곱 → 배치 정규화 → ReLU]를 두 번 하고, 블록의 입력을 출력에 더합니다. 이 <button type="button" class="term" data-t="resnet">잔차 연결</button> 덕분에 층을 깊게 쌓아도 학습이 잘 됩니다. 이미지 인식 대회에서 검증된 ResNet의 생각입니다. Gohr는 5, 6라운드에 블록 10개, 7, 8라운드에 1개를 썼습니다.</li>
+      <li><b>예측 머리</b>: 펼친 뒤 완전연결층 64 → 64 → 1, 마지막에 시그모이드.</li>
+    </ol>
+    <p>폭 3 합성곱 하나는 양옆 한 칸씩을 더 봅니다. 층을 거칠수록 한 자리가 보는 범위가 넓어집니다. 아래에서 잔차 블록 수에 따라 한 출력 자리가 보는 입력 비트를 확인해 보세요.</p>
+    <div id="lab-field"></div>
+    <p>이미지 분류에서는 마지막에 풀링으로 위치 정보를 모으지만, 여기서는 쓰지 않습니다. 이미지의 고양이는 어디에 있어도 고양이지만, 암호문의 비트 3과 비트 11은 역할이 다르기 때문입니다. 그래서 위치 정보를 그대로 둔 채 완전연결층으로 넘깁니다.</p>
+    <div data-quiz="n3-params"></div>
+  </section>
+
+  <section id="train">
+    <h2>4. 학습 설정</h2>
+<div class="scroll"><table>
+  <tr><th>항목</th><th>Gohr의 설정</th><th>실습 코드</th></tr>
+  <tr><td>데이터</td><td>학습 10⁷쌍, 검증 10⁶쌍</td><td>학습 10⁶쌍, 검증 2 × 10⁵쌍</td></tr>
+  <tr><td>학습</td><td>200 에포크, 배치 5,000, Adam</td><td>5 에포크, 배치 1,000, Adam</td></tr>
+  <tr><td>손실</td><td>평균 제곱 오차 + L2 규제 10⁻⁵</td><td>이진 교차 엔트로피 + L2 규제 10⁻⁵</td></tr>
+  <tr><td>학습률</td><td>10 에포크마다 2 × 10⁻³에서 10⁻⁴로 줄었다가 다시 올라감</td><td>4 에포크 주기로 줄였다가 올림</td></tr>
+  <tr><td>잔차 블록</td><td>10개(5, 6라운드)</td><td>1개</td></tr>
+</table></div>
+    <p>Gohr의 학습률은 에포크 i에서 다음과 같습니다. α = 10⁻⁴, β = 2 × 10⁻³, n = 9입니다.</p>
+    <div class="eq"><math display="block"><msub><mi>l</mi><mi>i</mi></msub><mo>=</mo><mi>α</mi><mo>+</mo><mfrac><mrow><mo>(</mo><mi>n</mi><mo>−</mo><mi>i</mi><mo>)</mo><mi>mod</mi><mo>(</mo><mi>n</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow><mi>n</mi></mfrac><mo>·</mo><mo>(</mo><mi>β</mi><mo>−</mo><mi>α</mi><mo>)</mo></math></div>
+    <p>학습률을 주기적으로 키웠다 줄이면 한 곳에 갇히지 않고 더 좋은 지점을 찾는 경우가 많습니다. 마지막에는 검증 손실이 가장 낮았던 에포크의 가중치를 씁니다.</p>
+    <div data-quiz="n3-1" data-title="문제 1"></div>
+  </section>
+
+  <section id="result">
+    <h2>5. DDT 구별자와 비교</h2>
+    <p>신경망이 잘했는지 판단하려면 기준이 필요합니다. Gohr는 입력 차분 (0040, 0000)에서 나오는 출력 차분 2³²가지의 확률을 모두 계산해 <button type="button" class="term" data-t="ddt">DDT 구별자</button>를 만들었습니다. 라운드 키가 독립이라는 가정(Markov 가정) 아래 라운드마다 분포를 넘겨 가며 계산한 것으로, 표 하나가 수십 GB이고 계산도 매우 오래 걸립니다. 신경망 학습은 그보다 훨씬 빠릅니다. 판정은 쌍의 출력 차분 δ의 확률이 균등 분포의 2⁻³²보다 크면 Real입니다. <b>출력 차분만 보는 구별자 중에서는 이보다 나을 수 없습니다.</b></p>
+<div class="scroll"><table>
+  <tr><th>구별자</th><th class="m">5라운드</th><th class="m">6라운드</th><th class="m">7라운드</th><th class="m">8라운드</th></tr>
+  <tr><td>DDT 구별자 D<sub>r</sub></td><td class="m">0.911</td><td class="m">0.758</td><td class="m">0.591</td><td class="m">0.512</td></tr>
+  <tr><td>신경망 N<sub>r</sub> (Gohr)</td><td class="m">0.929</td><td class="m">0.788</td><td class="m">0.616</td><td class="m">0.514</td></tr>
+</table></div>
+    <p>모든 라운드에서 신경망이 DDT 구별자보다 조금씩 높습니다. 차분만으로는 도달할 수 없는 정확도이므로, 신경망은 <b>차분 말고 다른 정보도 쓴다</b>는 뜻입니다. 무엇을 쓰는지는 4강의 주제입니다.</p>
+    <p>실습 코드의 [4]는 입력을 차분 C ⊕ C′ 하나로 줄여 같은 신경망을 학습합니다. 그러면 정확도가 DDT 구별자의 0.911 근처에서 멈춥니다. 암호문 쌍 전체를 보는 신경망은 짧은 학습으로도 그 위로 올라갑니다.</p>
+    <div data-quiz="n3-ddt"></div>
+  </section>
+
+  <section id="practice">
+    <h2>6. 연습 문제</h2>
+    <div data-quiz="n3-2" data-title="문제 2"></div>
+    <h3>코드로 구현하기</h3>
+    <p>파이토치가 필요합니다(<code>pip install torch numpy</code>). GPU 없이 CPU로 충분합니다. lesson3_practice.py에서 Random 쌍 만들기, 신경망 쌓기, 학습 한 걸음을 채웁니다. neural.py는 이 강의의 코드를 정리해 둔 파일로, 4강부터 불러 씁니다. 처음 부르면 5라운드 구별자를 학습해 nd5.pt로 저장합니다.</p>
+    <ul class="files"><li><a href="../code/lesson3_practice.py" download>lesson3_practice.py</a> (빈칸)</li><li><a href="../code/speck.py" download>speck.py</a> (함께 필요)</li><li><a href="../code/lesson3_solution.py" download>lesson3_solution.py</a> (풀이)</li><li><a href="../code/neural.py" download>neural.py</a> (4강부터 필요)</li></ul>
+    <div data-quiz="n3-code" data-title="실행 결과"></div>
+  </section>
+</main>
+<script src="../../assets/js/boot.js"></script>
+</body>
+</html>

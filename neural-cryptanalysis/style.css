@@ -1,0 +1,56 @@
+/* 신경망 암호 분석에서만 쓰는 화면: 비트 줄, 정확도 그림, 연표, 점검 목록 */
+.brow { display: inline-flex; gap: 2px; font: 400 13px/22px var(--mono); }
+.brow i { font-style: normal; width: 17px; text-align: center; border-radius: 2px; background: var(--sunk); color: var(--dim); }
+.brow i.on { background: var(--key-soft); color: var(--key); font-weight: 600; }
+.brow.hot i.on { background: var(--hot-fill); color: #1d0e04; }
+.brow i.gap { margin-right: 5px; }
+.wordrow { display: grid; grid-template-columns: 6.5em auto 4.2em; gap: 4px 12px; align-items: center; margin-bottom: 4px; }
+.wordrow > span:first-child { color: var(--dim); font-size: 15px; }
+.wordrow output, .wordrow .mono { font-weight: 600; }
+.trace { font: 400 15px/1.7 var(--mono); }
+.trace td, .trace th { padding-right: 18px; }
+.pill { display: inline-block; padding: 0 8px; border-radius: 4px; background: var(--key-soft); color: var(--key); font-size: 14px; font-weight: 600; }
+.canvas-wrap { background: var(--panel); border-radius: 8px; padding: 8px; margin-bottom: 14px; }
+.canvas-wrap canvas { display: block; width: 100%; height: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--dim); margin-bottom: 10px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+/* 연표 */
+.timeline { list-style: none; padding: 0; margin: 0 0 1.2em; border-left: 3px solid var(--line); }
+.timeline li { position: relative; padding: 0 0 18px 22px; margin: 0; }
+.timeline li::before { content: ''; position: absolute; left: -8px; top: 8px; width: 13px; height: 13px; border-radius: 50%; background: var(--bg); border: 3px solid var(--key); }
+.timeline b { display: block; }
+.timeline small { color: var(--dim); font-size: 15px; }
+.timeline .tag { display: inline-block; margin-right: 8px; padding: 0 7px; border-radius: 4px; font-size: 13px; font-weight: 700; background: var(--sunk); color: var(--dim); }
+.timeline .tag.k { background: var(--key-soft); color: var(--key); }
+.timeline .tag.h { background: var(--hot-soft); color: var(--hot); }
+.timeline .tag.o { background: var(--ok-soft); color: var(--ok); }
+
+/* 점검 목록과 메모 */
+textarea { font: inherit; font-size: 16px; line-height: 1.6; color: inherit; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .5em .7em; resize: vertical; }
+.checks { list-style: none; padding: 0; margin: 0 0 1em; }
+.checks label { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; cursor: pointer; }
+.checks input { accent-color: var(--key); flex: none; }
+.checks input:checked + span { color: var(--dim); text-decoration: line-through; }
+.checks small { display: block; color: var(--dim); font-size: 15px; }
+
+/* 분야 첫 화면의 정확도 그림 */
+.acc-chart { background: var(--field-deep); border-radius: 12px; padding: clamp(18px, 3vw, 32px); }
+.acc-legend { display: flex; gap: 20px; margin-bottom: 14px; font-size: 15px; }
+.acc-legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
+.acc-legend .d::before, .acc-bars .d { background: #8d88c9; }
+.acc-legend .n::before, .acc-bars .n { background: #ffb45c; }
+.acc-row { display: grid; grid-template-columns: 5.2em 1fr; gap: 12px; align-items: center; margin-bottom: 12px; }
+.acc-row b { font-size: 16px; }
+.acc-bars { display: grid; gap: 4px; background: rgb(255 255 255 / .08); border-radius: 3px; padding: 4px 0; }
+.acc-bars span { display: block; height: 20px; min-width: 3.2em; border-radius: 0 3px 3px 0; position: relative; }
+.acc-bars small { position: absolute; right: 6px; top: 0; font: 600 13px/20px var(--mono); color: #1a1740; }
+.acc-axis { display: flex; justify-content: space-between; margin: 6px 0 0 calc(5.2em + 12px); font-size: 13px; color: var(--field-dim); }
+@media (max-width: 600px) { .wordrow { grid-template-columns: 1fr auto; } .wordrow .brow { grid-column: 1 / -1; grid-row: 2; } .brow i { width: 14px; font-size: 12px; } .brow i.gap { margin-right: 3px; } }
+/* 6강: 키 512개 격자 */
+.keys-grid { display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 2px; margin-bottom: 10px; }
+.keys-grid i { aspect-ratio: 1; border-radius: 2px; background: var(--sunk); }
+.keys-grid i.in { background: var(--key-soft); box-shadow: inset 0 0 0 1px var(--key); }
+.keys-grid i.truth { background: var(--hot-fill); }
+.keys-grid i.best { box-shadow: inset 0 0 0 3px var(--ok); }
+.big.ok { color: var(--ok); } .big.bad { color: var(--bad); }

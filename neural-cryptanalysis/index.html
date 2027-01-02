@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>신경망 암호 분석 | 통합 학습</title>
+<script src="../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../assets/css/main.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-subject="neural-cryptanalysis">
+<main>
+  <div class="hero">
+    <div>
+      <h1>신경망 암호 분석</h1>
+      <p>2019년 Gohr가 SPECK-32/64에서 신경망 구별자로 기존 차분 공격을 앞선 뒤 생긴 분야입니다. 구별자를 직접 학습시키고, 키를 찾고, 그 뒤의 연구가 어디까지 왔는지 따라갑니다.</p>
+      <p class="prog" id="progress"></p>
+      <div id="continue"></div>
+    </div>
+    <figure>
+      <div id="hero"></div>
+      <figcaption>SPECK-32/64 구별자의 정확도. 차분 분포표(DDT)로 판정한 값과 Gohr의 신경망을 비교했습니다. 3강에서 다룹니다.</figcaption>
+    </figure>
+  </div>
+  <div class="roadmap">
+    <h2>강의 목록</h2>
+    <p>1강은 머신러닝 기초, 2강은 SPECK입니다. 3~6강에서 구별자와 키 복구 공격을 만들고, 7강에서 연구 흐름을, 8강에서 연구와 논문을 다룹니다. 암호 분석 분야의 1~2강(차분, 키 복구)을 먼저 보면 좋습니다.</p>
+    <div id="road"></div>
+  </div>
+  <div class="foot"><p>푼 문제와 메모는 이 브라우저에만 저장됩니다. 지우면 신경망 암호 분석 기록만 사라집니다.</p><button type="button" class="ghost" id="reset">기록 지우기</button></div>
+</main>
+<script src="../assets/js/boot.js"></script>
+</body>
+</html>

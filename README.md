@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | 암호 분석 | `cryptoanalysis/` | 차분 분석 10강, 파이썬 실습 |
 | 논문 작성법 | `paper-writing/` | 읽기, 주장, 구조, 문단, 보안 논문의 기준, 채점, 쓰기 7강 |
+| 신경망 암호 분석 | `neural-cryptanalysis/` | 신경망 구별자, 키 복구, 발전 흐름, 연구 주제 8강, 파이썬 실습 |
 
 ## 구성
 
@@ -35,7 +36,7 @@ assets/
   cover.svg           전체 첫 화면에 나오는 그림
   lessons/            강의 페이지
   js/lessonN.js       N강의 실습 도구와 문제
-  code/               파이썬 실습 코드 (암호 분석만)
+  code/               파이썬 실습 코드 (암호 분석, 신경망 암호 분석)
 ```
 
 ## 강의 추가하기
@@ -49,6 +50,10 @@ assets/
 1. `paper-writing/`의 구성을 본떠 새 폴더를 만듭니다. `course.js`의 `prefix`는 문제 id의 첫 글자이며 다른 분야와 겹치면 안 됩니다.
 2. `assets/js/boot.js`의 `FOLDERS`에 폴더 이름을 한 줄 추가합니다. 첫 화면과 머리말에 자동으로 나옵니다.
 3. `assets/css/tokens.css`에 새 분야의 색을 정합니다.
+
+## 실습 코드
+
+`cryptoanalysis/code/`는 파이썬과 numpy만 있으면 됩니다. `neural-cryptanalysis/code/`는 numpy와 PyTorch(`pip install numpy torch`)가 필요하며, 모두 GPU 없이 CPU에서 몇 분 안에 끝나도록 크기를 줄였습니다. 학습한 모형(`nd5.pt` 등)과 결과 파일은 실행한 폴더에 생깁니다.
 
 ## 페이지 이동
 

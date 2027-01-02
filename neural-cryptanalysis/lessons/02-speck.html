@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2강. SPECK과 ARX의 차분 | 신경망 암호 분석</title>
+<script src="../../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-subject="neural-cryptanalysis" data-lesson="2">
+<main>
+  <header class="lesson-head">
+    <h1><span>2강</span> SPECK과 ARX의 차분</h1>
+    <p class="lead">신경망 암호 분석의 연구는 대부분 SPECK-32/64에서 시작합니다. 블록이 32비트라 데이터를 빨리 만들 수 있고, 비교할 기존 결과가 많기 때문입니다. 이 강의에서는 SPECK에서 차분이 어떻게 퍼지는지 계산합니다. 암호 분석 분야 1강의 S-box 대신 <b>모듈러 덧셈</b>이 확률을 정합니다.</p>
+  </header>
+
+  <section id="cipher">
+    <h2>1. SPECK-32/64</h2>
+    <p>SPECK은 미국 NSA가 2013년에 발표한 경량 블록 암호입니다. 덧셈, 회전, XOR만 쓰는 <button type="button" class="term" data-t="arx">ARX</button> 구조입니다. SPECK-32/64는 16비트 워드 두 개(L, R)로 된 32비트 블록과 64비트 키를 쓰고, 22라운드입니다.</p>
+    <div class="eq"><math display="block"><msub><mi>L</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mo>(</mo><mo>(</mo><msub><mi>L</mi><mi>i</mi></msub><mo>⋙</mo><mn>7</mn><mo>)</mo><mo>⊞</mo><msub><mi>R</mi><mi>i</mi></msub><mo>)</mo><mo>⊕</mo><msub><mi>k</mi><mi>i</mi></msub><mo>,</mo><mspace width="1em"/><msub><mi>R</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mo>(</mo><msub><mi>R</mi><mi>i</mi></msub><mo>⋘</mo><mn>2</mn><mo>)</mo><mo>⊕</mo><msub><mi>L</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub></math></div>
+    <ul>
+      <li>⋙ 7은 오른쪽으로 7비트 회전, ⋘ 2는 왼쪽으로 2비트 회전입니다. 밀려난 비트가 반대쪽으로 들어옵니다.</li>
+      <li>⊞는 <button type="button" class="term" data-t="modadd">2¹⁶을 법으로 하는 덧셈</button>입니다. 유일한 비선형 연산입니다.</li>
+      <li>키 스케줄은 라운드 함수를 그대로 다시 씁니다. 64비트 키를 (l₂, l₁, l₀, k₀)로 나누고, 라운드 번호 i를 키 자리에 넣어 l과 k를 번갈아 갱신합니다.</li>
+    </ul>
+    <div class="eq"><math display="block"><msub><mi>l</mi><mrow><mi>i</mi><mo>+</mo><mn>3</mn></mrow></msub><mo>=</mo><mo>(</mo><msub><mi>k</mi><mi>i</mi></msub><mo>⊞</mo><mo>(</mo><msub><mi>l</mi><mi>i</mi></msub><mo>⋙</mo><mn>7</mn><mo>)</mo><mo>)</mo><mo>⊕</mo><mi>i</mi><mo>,</mo><mspace width="1em"/><msub><mi>k</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mo>(</mo><msub><mi>k</mi><mi>i</mi></msub><mo>⋘</mo><mn>2</mn><mo>)</mo><mo>⊕</mo><msub><mi>l</mi><mrow><mi>i</mi><mo>+</mo><mn>3</mn></mrow></msub></math></div>
+    <p>아래 도구는 설계 문서의 시험 벡터로 채워져 있습니다. 22라운드 결과가 a868 42f2이면 구현이 맞습니다. 라운드 수를 줄이면 신경망 암호 분석이 다루는 축소 라운드 SPECK이 됩니다.</p>
+    <div id="lab-speck"></div>
+    <div data-quiz="n2-round"></div>
+  </section>
+
+  <section id="add">
+    <h2>2. 모듈러 덧셈의 차분</h2>
+    <p>차분은 XOR 차분 Δx = x ⊕ x′를 씁니다. XOR과 회전은 차분을 확률 1로 그대로 옮깁니다. 키 XOR은 차분을 바꾸지 않습니다. 확률이 생기는 곳은 덧셈뿐입니다.</p>
+    <p>x의 맨 아래 비트만 바꾼 x′ = x ⊕ 0001을 생각해 봅시다. x의 그 비트가 0이었다면 x′ = x + 1, 1이었다면 x′ = x − 1입니다. 여기에 y를 더하면 z′ − z = ±1입니다. ±1이 XOR로는 몇 비트를 바꾸는지가 <button type="button" class="term" data-t="carry">올림수</button>에 달려 있습니다.</p>
+    <ul>
+      <li>z의 맨 아래 비트가 +1로 0에서 1이 되거나, −1로 1에서 0이 되면 올림수가 생기지 않습니다. Δz = 0001. 확률 1/2입니다.</li>
+      <li>올림수가 한 칸 더 번지면 Δz = 0003, 두 칸 더 번지면 0007입니다. 한 칸 번질 때마다 확률이 절반이 됩니다.</li>
+      <li>맨 위 비트(8000)는 예외입니다. 그 위로 넘어간 올림수는 버려지므로 Δz = 8000이 확률 1로 나옵니다.</li>
+    </ul>
+    <p>임의의 (Δx, Δy, Δz)에 대한 정확한 확률은 Lipmaa와 Moriai의 알고리즘(FSE 2001)으로 비트 연산 몇 번에 계산할 수 있습니다. 고전적 ARX 차분 분석의 기본 도구입니다. 아래에서는 직접 세어 봅니다.</p>
+    <div id="lab-add"></div>
+    <div data-quiz="n2-add"></div>
+    <div data-quiz="n2-msb"></div>
+  </section>
+
+  <section id="first">
+    <h2>3. 입력 차분 (0040, 0000)</h2>
+    <p>Gohr는 평문 차분 (ΔL, ΔR) = (0040, 0000)을 썼습니다. 한 라운드를 따라가 봅시다.</p>
+    <ol>
+      <li>ΔL = 0040을 오른쪽으로 7비트 회전하면 8000입니다. 비트 6이 비트 15로 갑니다.</li>
+      <li>8000 ⊞ (ΔR = 0000)은 맨 위 비트라 확률 1로 8000입니다. 키 XOR 뒤에도 8000입니다. 새 ΔL = 8000.</li>
+      <li>ΔR = 0000을 왼쪽으로 2비트 회전하면 0000이고, 새 ΔL과 XOR하면 8000입니다. 새 ΔR = 8000.</li>
+    </ol>
+    <p>그래서 (0040, 0000)은 첫 라운드를 확률 1로 지나 (8000, 8000)이 됩니다. 해밍 무게가 1로 작고, 첫 전이가 확정적이라 신경망이 볼 수 있는 라운드가 사실상 하나 줄어듭니다. 이 차분은 SPECK의 기존 차분 특성 연구(Abed 등, FSE 2014)에서 가져온 것입니다. 나중에 Bellini 등은 차분을 자동으로 찾는 도구로 이 차분을 다시 찾아냈습니다(7강).</p>
+    <div id="lab-round"></div>
+    <div data-quiz="n2-path"></div>
+  </section>
+
+  <section id="free">
+    <h2>4. 첫 라운드는 키와 무관하다</h2>
+    <p>SPECK의 라운드 키는 덧셈 <b>다음에</b> XOR됩니다. 첫 라운드를 키 0으로 계산한 값을 (a, b)라고 하면, 실제 키 k₀로 계산한 값은 (a ⊕ k₀, b ⊕ k₀)입니다. R쪽에도 새 L이 XOR되므로 같은 k₀가 들어갑니다.</p>
+    <p>두 평문의 1라운드 뒤 차분은 (a ⊕ k₀) ⊕ (a′ ⊕ k₀) = a ⊕ a′로 키가 사라집니다. 그래서 공격자는 1라운드 뒤에 원하는 차분이 나오도록 평문 쌍을 고를 수 있습니다. 원하는 값을 정하고 키 0으로 1라운드를 거꾸로 계산하면 됩니다. 확률을 전혀 쓰지 않고 공격 라운드를 하나 늘리는 셈이라 이 기법을 1-round free라고 부릅니다. 5강의 공격 구성 1 + s + r + 1에서 맨 앞의 1이 이것입니다.</p>
+    <div data-quiz="n2-1" data-title="문제 1"></div>
+  </section>
+
+  <section id="cd">
+    <h2>5. 앞에 붙이는 고전적 차분</h2>
+    <p>신경망 구별자는 SPECK-32/64에서 8라운드를 넘기 어렵습니다(3강). 공격 라운드를 늘리려면 신경망 앞에 확률적인 <button type="button" class="term" data-t="cd">고전적 차분(CD)</button>을 붙입니다. Gohr의 11라운드 공격은 다음 2라운드 차분을 썼습니다.</p>
+<div class="scroll"><table>
+  <tr><th>라운드</th><th>차분 (ΔL, ΔR)</th><th>확률</th></tr>
+  <tr><td>시작</td><td class="m">(0211, 0a04)</td><td></td></tr>
+  <tr><td>1라운드 뒤</td><td class="m">(2800, 0010)</td><td class="m">2⁻⁴</td></tr>
+  <tr><td>2라운드 뒤</td><td class="m">(0040, 0000)</td><td class="m">2⁻²</td></tr>
+</table></div>
+    <p>끝 차분이 구별자의 입력 차분 (0040, 0000)입니다. 평문 쌍 중 약 2⁻⁶, 64쌍에 한 쌍만 이 차분을 따릅니다. 나머지는 구별자에게 잡음입니다. 이 문제를 어떻게 푸는지가 5강의 주제입니다.</p>
+    <div data-quiz="n2-cd"></div>
+  </section>
+
+  <section id="practice">
+    <h2>6. 연습 문제</h2>
+    <div id="drill"></div>
+    <h3>코드로 구현하기</h3>
+    <p>lesson2_practice.py에서 덧셈의 차분 분포, 한 라운드 차분 분포, 1-round free 확인을 채웁니다. speck.py는 3강부터 계속 쓰는 SPECK 구현이고, 정수 하나와 numpy 배열을 모두 받습니다.</p>
+    <ul class="files"><li><a href="../code/lesson2_practice.py" download>lesson2_practice.py</a> (빈칸)</li><li><a href="../code/speck.py" download>speck.py</a> (함께 필요)</li><li><a href="../code/lesson2_solution.py" download>lesson2_solution.py</a> (풀이)</li></ul>
+    <div data-quiz="n2-code" data-title="실행 결과"></div>
+  </section>
+</main>
+<script src="../../assets/js/boot.js"></script>
+</body>
+</html>

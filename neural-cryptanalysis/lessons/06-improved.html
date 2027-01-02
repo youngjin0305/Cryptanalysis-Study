@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6강. 적응형 탐색으로 계산 줄이기 | 신경망 암호 분석</title>
+<script src="../../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-subject="neural-cryptanalysis" data-lesson="6">
+<main>
+  <header class="lesson-head">
+    <h1><span>6강</span> 적응형 탐색으로 계산 줄이기</h1>
+    <p class="lead">기본 공격은 모든 structure와 모든 키 후보를 똑같이 시험합니다. Gohr의 개선된 공격은 <b>이미 얻은 점수를 보고 다음에 무엇을 시험할지 정합니다.</b> structure 선택은 다중 슬롯머신 문제로, 키 선택은 틀린 키 응답을 이용한 추정으로 바꿉니다. 암호 분석 밖의 도구를 가져와 쓰는 좋은 예입니다.</p>
+  </header>
+
+  <section id="waste">
+    <h2>1. 계산이 어디서 낭비되나</h2>
+<div class="scroll"><table>
+  <tr><th>항목</th><th>값</th></tr>
+  <tr><td>structure 하나의 1단계</td><td class="m">2¹⁶ 키 × 64쌍 = 2²² 호출</td></tr>
+  <tr><td>맞는 structure의 비율</td><td class="m">약 2⁻⁶</td></tr>
+  <tr><td>맞는 structure를 만날 때까지</td><td class="m">약 2²⁸ 호출</td></tr>
+  <tr><td>structure 하나에서 의미 있는 키 후보</td><td>몇 개 / 65,536개</td></tr>
+</table></div>
+    <p>호출의 99% 이상이 틀린 structure나 틀린 키에 쓰입니다. 하지만 기본 공격은 어떤 structure와 키가 유망한지 미리 알 수 없습니다. 개선의 실마리는 <b>점수를 얻는 동안 정보가 쌓인다</b>는 것입니다. Gohr의 개선된 공격은 세 가지 기법을 더합니다.</p>
+<div class="scroll"><table>
+  <tr><th>기법</th><th>바꾸는 것</th></tr>
+  <tr><td>UCB</td><td>structure를 순서대로 보는 대신, 점수와 방문 횟수로 다음 structure를 고른다</td></tr>
+  <tr><td>BayesianKeySearch</td><td>키 2¹⁶개를 모두 보는 대신, 틀린 키 응답으로 유력한 키 160개만 본다</td></tr>
+  <tr><td>VerifierSearch</td><td>찾은 키 주변(해밍 거리 2 이내)을 모두 시험해 1~2비트 오차를 고친다</td></tr>
+</table></div>
+  </section>
+
+  <section id="bandit">
+    <h2>2. 다중 슬롯머신 문제</h2>
+    <p>보상 확률을 모르는 슬롯머신 K대가 있고, T번 당길 수 있습니다. 매번 한 대를 고르고 그 기계의 보상만 봅니다. 누적 보상을 최대로 하려면 어떻게 골라야 할까요? 이것이 <button type="button" class="term" data-t="bandit">다중 슬롯머신 문제</button>입니다. 성능은 후회(regret), 즉 “가장 좋은 기계만 당겼을 때의 기대 보상”과 실제 기대 보상의 차이로 잽니다.</p>
+    <ul>
+      <li><b>활용</b>만 하면 지금까지 가장 좋았던 기계만 당깁니다. 초반 운에 속아 가장 좋은 기계를 놓칠 수 있습니다.</li>
+      <li><b>탐색</b>만 하면 모든 기계를 골고루 당깁니다. 정보는 얻지만 나쁜 기계에 계속 손해를 봅니다.</li>
+    </ul>
+    <p>키 복구에서 기계는 structure, 보상은 그 structure에서 얻은 가장 높은 키 점수입니다. 맞는 structure는 64개에 하나꼴이고, 맞는 structure도 점수가 흔들립니다.</p>
+    <div id="lab-bandit"></div>
+  </section>
+
+  <section id="ucb">
+    <h2>3. UCB로 structure 고르기</h2>
+    <p>UCB(upper confidence bound)의 원칙은 “불확실하면 낙관적으로”입니다. 각 기계의 기대 보상이 가질 수 있는 그럴듯한 최댓값이 가장 큰 기계를 고릅니다.</p>
+    <div class="eq"><math display="block"><msub><mi>a</mi><mi>t</mi></msub><mo>=</mo><munder><mi>argmax</mi><mi>i</mi></munder><mo>(</mo><msub><mi>μ</mi><mi>i</mi></msub><mo>+</mo><mi>α</mi><msqrt><mfrac><mrow><mi>ln</mi><mi>t</mi></mrow><msub><mi>n</mi><mi>i</mi></msub></mfrac></msqrt><mo>)</mo></math></div>
+    <p>μ<sub>i</sub>는 기계 i의 평균 보상, n<sub>i</sub>는 고른 횟수, t는 전체 시도 횟수입니다. 첫 항은 활용, 둘째 항은 탐색 보너스입니다. 적게 고른 기계일수록 보너스가 크고, 고를수록 줄어듭니다. t가 커지면 모든 보너스가 천천히 커지므로 어떤 기계도 영원히 버려지지 않습니다. Auer 등(2002)은 α = √2일 때 나쁜 기계를 고르는 횟수가 O(log T)에 그친다는 것을 보였습니다.</p>
+    <p>Gohr는 structure i의 우선순위를 다음과 같이 정했습니다. w<sub>max,i</sub>는 structure i에서 지금까지 나온 가장 높은 키 점수, j는 반복 횟수, n<sub>cts</sub>는 structure 수입니다.</p>
+    <div class="eq"><math display="block"><msub><mi>s</mi><mi>i</mi></msub><mo>=</mo><msub><mi>w</mi><mrow><mi>max</mi><mo>,</mo><mi>i</mi></mrow></msub><mo>+</mo><mi>α</mi><msqrt><mfrac><mrow><msub><mi>log</mi><mn>2</mn></msub><mi>j</mi></mrow><msub><mi>n</mi><mrow><mi>visit</mi><mo>,</mo><mi>i</mi></mrow></msub></mfrac></msqrt><mo>,</mo><mspace width="1em"/><mi>α</mi><mo>=</mo><msqrt><msub><mi>n</mi><mi>cts</mi></msub></msqrt></math></div>
+    <p>평균 대신 최댓값을 쓰는 이유는, 맞는 structure에서도 한 번 시험할 때 고르는 키 후보가 달라 점수가 들쭉날쭉하기 때문입니다. 한 번이라도 높은 점수가 나왔다면 맞는 structure일 가능성이 큽니다.</p>
+    <div data-quiz="n6-ucb"></div>
+    <div data-quiz="n6-ucb2"></div>
+  </section>
+
+  <section id="bayes">
+    <h2>4. BayesianKeySearch</h2>
+    <p>5강의 틀린 키 응답을 떠올려 봅시다. 실제 키가 k*일 때 후보 kᵢ로 되돌리면 평균 응답은 μ[kᵢ ⊕ k*]입니다. 그러니 후보 몇 개의 응답 mᵢ를 관찰하면, 반대로 <b>관찰과 가장 잘 맞는 k*</b>를 추정할 수 있습니다.</p>
+    <div class="eq"><math display="block"><msub><mi>λ</mi><mi>k</mi></msub><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mfrac><msup><mrow><mo>(</mo><msub><mi>m</mi><mi>i</mi></msub><mo>−</mo><msub><mi>μ</mi><mrow><msub><mi>k</mi><mi>i</mi></msub><mo>⊕</mo><mi>k</mi></mrow></msub><mo>)</mo></mrow><mn>2</mn></msup><msubsup><mi>σ</mi><mrow><msub><mi>k</mi><mi>i</mi></msub><mo>⊕</mo><mi>k</mi></mrow><mn>2</mn></msubsup></mfrac></math></div>
+    <p>λ<sub>k</sub>가 작을수록 “실제 키가 k라면 이런 관찰이 나올 법하다”는 뜻입니다. 응답이 정규분포를 따른다고 가정하면 λ<sub>k</sub>를 최소로 하는 것은 가능도를 최대로 하는 것과 같습니다.</p>
+    <ol>
+      <li>무작위 후보 n = 32개로 되돌려 각각의 평균 응답 mᵢ를 잽니다. 여기서만 신경망을 부릅니다.</li>
+      <li>모든 키 2¹⁶개의 λ<sub>k</sub>를 계산합니다. 미리 잰 표를 찾아보는 일이라 신경망이 필요 없습니다.</li>
+      <li>λ가 가장 작은 32개를 다음 후보로 정하고 1로 돌아갑니다. l = 5번 반복합니다.</li>
+    </ol>
+    <p>신경망으로 시험하는 키가 2¹⁶개에서 32 × 5 = 160개로 줄어듭니다. 이름은 베이지안 최적화에서 왔습니다. 비싼 함수를 적은 횟수로 최적화하려고, 모형으로 “다음에 평가할 곳”을 고르는 방법입니다. 엄밀한 베이지안 최적화(가우스 과정, 획득 함수)는 아니지만 생각이 같습니다. 모형인 틀린 키 응답 표는 공격 전에 한 번만 재 둡니다.</p>
+    <div id="lab-bayes"></div>
+    <div data-quiz="n6-lambda"></div>
+  </section>
+
+  <section id="verify">
+    <h2>5. VerifierSearch</h2>
+    <p>BayesianKeySearch는 근사 탐색이라 결과가 실제 키와 1~2비트 다를 수 있습니다. 5강에서 본 것처럼 일부 비트만 다른 키도 응답이 높기 때문입니다. 마지막으로 찾은 키에서 해밍 거리 2 이내의 키를 모두 시험합니다. 자기 자신 1개, 1비트 차이 16개, 2비트 차이 C(16, 2) = 120개로 137개입니다. 점수가 좋아지면 그 키로 옮기고 다시 주변을 봅니다.</p>
+    <p>실습 코드에서 6라운드 SPECK을 같은 방식으로 공격하면 후보 297개(160 + 137)만 시험하고 아래 13비트를 10번 중 10번 맞힙니다. 남은 오차는 5강에서 본 위쪽 비트뿐입니다.</p>
+    <div data-quiz="n6-verify"></div>
+  </section>
+
+  <section id="result">
+    <h2>6. 개선된 공격의 성능</h2>
+    <p>전체 흐름은 기본 공격과 같은 2단계이고, 두 반복문만 바뀝니다. 바깥은 UCB가 고른 structure, 안쪽은 BayesianKeySearch가 고른 키입니다. 2단계의 끝에서 두 번째 키도 같은 방법(N₆)으로 찾고, 두 키 모두 VerifierSearch로 다듬습니다.</p>
+<div class="scroll"><table>
+  <tr><th>11라운드 SPECK-32/64 공격</th><th>시간 복잡도</th></tr>
+  <tr><td>고전적 차분 공격 (Dinur, 2014)</td><td class="m">2⁴⁶</td></tr>
+  <tr><td>Gohr의 신경망 공격 (2019)</td><td class="m">약 2³⁸</td></tr>
+</table></div>
+    <p>시간이 약 2⁸배 줄었습니다. 머신러닝 기반 분석이 실제 암호에서 기존 기법을 넘은 첫 결과였습니다. 시간 복잡도는 공격 전체의 실행 시간을 같은 시간에 할 수 있는 SPECK 암호화 횟수로 바꾼 값입니다. 신경망 호출이 암호화보다 훨씬 비싸므로 이 환산 방식이 결과를 좌우합니다. 이후 연구들은 성공 확률과 CPU, GPU의 속도 차이를 반영해 다시 계산하기도 했습니다(7강).</p>
+    <p>이 공격의 의의를 정리하면 다음과 같습니다.</p>
+    <ul>
+      <li>1 + s + r + 1이라는 골격이 이후 연구의 표준이 되었습니다.</li>
+      <li>신경망 출력을 가능도로 보고 로그 가능도비를 더하는 통계적 사용법을 보였습니다.</li>
+      <li>틀린 키 응답이라는 부산물까지 모형으로 썼고, 계산 자원의 배분을 슬롯머신 문제로 바꿨습니다.</li>
+    </ul>
+    <div data-quiz="n6-1" data-title="문제 1"></div>
+  </section>
+
+  <section id="practice">
+    <h2>7. 연습 문제</h2>
+    <div data-quiz="n6-2" data-title="문제 2"></div>
+    <h3>코드로 구현하기</h3>
+    <p>lesson6_practice.py에서 UCB의 선택 규칙과 λ 계산을 채웁니다. 먼저 lesson5_solution.py를 실행해 profile5.npy를 만들어 두어야 합니다.</p>
+    <ul class="files"><li><a href="../code/lesson6_practice.py" download>lesson6_practice.py</a> (빈칸)</li><li><a href="../code/lesson5_solution.py" download>lesson5_solution.py</a>, <a href="../code/neural.py" download>neural.py</a>, <a href="../code/speck.py" download>speck.py</a> (함께 필요)</li><li><a href="../code/lesson6_solution.py" download>lesson6_solution.py</a> (풀이)</li></ul>
+    <div data-quiz="n6-code" data-title="실행 결과"></div>
+  </section>
+</main>
+<script src="../../assets/js/boot.js"></script>
+</body>
+</html>

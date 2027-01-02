@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8강. 연구 주제와 논문 쓰기 | 신경망 암호 분석</title>
+<script src="../../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-subject="neural-cryptanalysis" data-lesson="8">
+<main>
+  <header class="lesson-head">
+    <h1><span>8강</span> 연구 주제와 논문 쓰기</h1>
+    <p class="lead">신경망 암호 분석은 실험으로 주장하는 분야입니다. 그래서 <b>실험을 믿을 수 있게 설계하는 능력</b>이 기여의 크기만큼 중요합니다. 이 강의에서는 기존 논문에서 자주 나온 실수, 그 실수를 피하는 실험 설계, 아직 남은 문제와 석사 과정에서 해 볼 만한 주제, 논문의 뼈대를 차례로 봅니다.</p>
+  </header>
+
+  <section id="pitfall">
+    <h2>1. 자주 나오는 실수</h2>
+    <p>2024년 서베이와 Gohr, Leander, Neumann의 재평가가 지적한 문제를 모았습니다. 논문을 읽을 때도, 직접 쓸 때도 이 목록으로 확인하세요.</p>
+<div class="scroll"><table>
+  <tr><th>실수</th><th>왜 문제인가</th><th>피하는 법</th></tr>
+  <tr><td>검증 정확도를 시험 정확도로 보고</td><td>검증 데이터로 에폭과 설정을 골랐으므로 그 점수는 낙관적으로 치우친다</td><td>학습, 검증, 시험을 나누고 시험 데이터는 마지막에 한 번만 쓴다</td></tr>
+  <tr><td>표본이 적은 정확도</td><td>1,000개에서 0.53은 우연일 수 있다</td><td>표본 수와 z 값 또는 신뢰 구간을 함께 적는다</td></tr>
+  <tr><td>시드 하나로 학습</td><td>학습마다 정확도가 흔들려 작은 차이는 운일 수 있다</td><td>시드 3~5개의 평균과 표준편차를 적는다</td></tr>
+  <tr><td>불공정한 여러 쌍 비교</td><td>쌍 k개를 넣은 모형을 단일 쌍 모형과 비교하면 당연히 높다</td><td>단일 쌍 모형 k개 점수를 합친 결과와 비교한다(4강)</td></tr>
+  <tr><td>기준선 없음</td><td>신경망이 좋아 보여도 DDT나 간단한 모형이 같은 성능일 수 있다</td><td>가능하면 DDT 구별자, 작은 라운드의 정확한 값과 비교한다</td></tr>
+  <tr><td>비용을 빼고 정확도만 비교</td><td>큰 모형, 많은 데이터로 얻은 작은 개선은 공격에 쓸모없을 수 있다</td><td>학습 데이터 수, 파라미터 수, 예측 한 번의 연산량을 함께 적는다</td></tr>
+  <tr><td>과장된 주장</td><td>전체 라운드나 실제 암호를 깼다는 주장은 강한 증거가 필요하다</td><td>고전적 결과와 같은 설정에서 비교하고, 코드와 모형을 공개한다</td></tr>
+</table></div>
+    <div data-quiz="n8-pit"></div>
+  </section>
+
+  <section id="design">
+    <h2>2. 실험 설계</h2>
+    <p>정확도 p를 표본 n개로 쟀을 때, 무작위 추측(0.5)과의 차이가 얼마나 확실한지는 z = (p − 0.5) / √(0.25 / n)로 봅니다. 분모는 무작위 추측일 때 정확도가 흔들리는 폭(표준편차)입니다. z가 3을 넘으면 우연일 확률이 약 0.1%보다 작습니다. 정확도가 0.5에 가까운 긴 라운드 구별자일수록 시험 데이터를 크게 만들어야 합니다.</p>
+    <div id="lab-sig"></div>
+    <div data-quiz="n8-sig"></div>
+    <p>실습 코드 <a href="../code/lesson8_experiment.py"><code>lesson8_experiment.py</code></a>는 이 원칙을 지키는 실험의 뼈대입니다. “5라운드 SPECK-32/64에서 입력 차분 (0040, 0000)이 (0020, 0000)보다 좋은가”를 시드 3개, 시험 데이터 10⁶개로 확인하고 설정과 결과를 JSON으로 남깁니다. CPU에서 2분쯤 걸립니다. 한 번 돌린 결과는 다음과 같습니다.</p>
+<div class="scroll"><table>
+  <tr><th>입력 차분</th><th>시드 0</th><th>시드 1</th><th>시드 2</th><th>평균 ± 표준편차</th></tr>
+  <tr><td>A (0040, 0000)</td><td>0.8895</td><td>0.8859</td><td>0.8866</td><td>0.8873 ± 0.0019</td></tr>
+  <tr><td>B (0020, 0000)</td><td>0.8271</td><td>0.8335</td><td>0.8295</td><td>0.8301 ± 0.0032</td></tr>
+</table></div>
+    <p>두 평균의 차이를 시드 사이의 흔들림으로 나눈 값(Welch t)은 약 26으로, 차이가 운이 아닙니다. 여기서 CONFIG만 바꾸면 라운드, 차분, 데이터 양을 바꾼 실험이 됩니다. 연구에서 쓰는 실험 스크립트는 이 모양을 유지하세요: 설정은 한곳에, 시험 데이터는 따로, 결과는 파일로.</p>
+    <div data-quiz="n8-fair"></div>
+    <div data-quiz="n8-code" data-title="코드 문제"></div>
+  </section>
+
+  <section id="open">
+    <h2>3. 열린 문제</h2>
+    <p>2024년 서베이와 이후 논문들이 남은 과제로 꼽은 것입니다.</p>
+    <ul>
+      <li><b>공통 기준</b>: 같은 암호, 라운드, 데이터 양, 시험 방식으로 여러 구별자를 비교하는 벤치마크가 없습니다. 논문마다 조건이 달라 개선 폭을 믿기 어렵습니다.</li>
+      <li><b>비용 대비 성능</b>: 정확도를 예측 한 번의 연산량, 학습 데이터 수와 함께 비교하는 척도가 필요합니다. 공격 복잡도에 직접 들어가는 값입니다.</li>
+      <li><b>틀린 키 응답과 키 복구</b>: 키 복구 성능은 구별자 정확도보다 틀린 키 응답의 모양에 더 크게 좌우될 수 있습니다(5, 6강). 이를 학습 목표에 넣는 연구는 적습니다.</li>
+      <li><b>큰 암호로 확장</b>: 64비트, 128비트 블록에서는 DDT 기준선을 만들 수 없어 평가가 어렵고, 라운드를 늘리기도 어렵습니다.</li>
+      <li><b>설명 가능성</b>: SPECK은 꽤 설명되었지만 다른 ARX 암호, S-box 기반 암호에서 신경망이 쓰는 특징은 아직 분명하지 않습니다.</li>
+      <li><b>언제 고전적 분석을 넘는가</b>: 라운드 기준으로 고전적 분석을 분명히 넘은 결과는 아직 없습니다. 신경망이 유리한 조건을 이론이나 실험으로 밝히는 것 자체가 큰 질문입니다.</li>
+    </ul>
+    <div data-quiz="n8-1" data-title="문제 1"></div>
+  </section>
+
+  <section id="topics">
+    <h2>4. 첫 연구 주제 후보</h2>
+    <p>CPU 또는 작은 GPU 하나로 시작할 수 있고, 대칭키 분석 연구실에서 이어 가기 쉬운 주제입니다. 어느 것이든 <b>먼저 같은 주제의 기존 결과를 찾아 보는 것</b>이 첫 단계입니다. ePrint에서 암호 이름과 “neural”로 검색하면 대부분 나옵니다.</p>
+<div class="scroll"><table>
+  <tr><th>주제</th><th>첫 단계</th><th>기여가 되는 결과</th><th>위험</th></tr>
+  <tr><td>공정한 재평가</td><td>여러 쌍, 새 구조를 내세운 논문 2~3편을 같은 조건에서 다시 잰다</td><td>단일 쌍 조합, 비용을 맞춘 비교표와 공개 코드</td><td>원 논문 코드가 없으면 재현에 시간이 든다</td></tr>
+  <tr><td>다른 ARX 암호에 적용</td><td>CHAM, LEA 같은 ARX 경량 암호에 Gohr 방식 구별자를 학습한다</td><td>구별자 라운드, DDT나 덧셈 입력값 기준선과의 비교</td><td>이미 결과가 있을 수 있다. 기준선 없이 정확도만 내면 약하다</td></tr>
+  <tr><td>설명하고 고전적 구별자로 옮기기</td><td>Bao, Lu, Yao, Zhang(2023)의 “덧셈 입력값 DDT” 방식을 다른 ARX 암호에 적용</td><td>신경망 없이 같은 정확도를 내는 구별자와 그 근거</td><td>작은 블록이 아니면 표가 너무 크다</td></tr>
+  <tr><td>입력 차분 자동 탐색</td><td>AutoND 코드로 여러 경량 암호를 훑는다</td><td>좋은 입력 차분 목록과 그 이유 분석</td><td>결과가 도구 실행에 그치면 기여가 작다. 왜 좋은지까지 설명해야 한다</td></tr>
+  <tr><td>키 복구 비용 줄이기</td><td>5, 6강 공격에서 틀린 키 응답을 학습 목표에 넣거나, 구별자 호출 수를 줄인다</td><td>같은 라운드에서 더 낮은 시간 복잡도 또는 높은 성공률</td><td>GPU 시간이 많이 든다. 작은 라운드부터 시작한다</td></tr>
+</table></div>
+    <p>적어 두기 (이 브라우저에 저장됩니다)</p>
+    <div id="lab-topic"></div>
+    <div data-quiz="n8-2" data-title="문제 2"></div>
+  </section>
+
+  <section id="paper">
+    <h2>5. 논문의 뼈대</h2>
+    <p>이 분야 논문은 대체로 아래 순서를 따릅니다. 문장과 절을 쓰는 법은 <a href="../../paper-writing/index.html">논문 작성법</a> 분야에서 다룹니다.</p>
+<div class="scroll"><table>
+  <tr><th>절</th><th>답해야 할 질문</th></tr>
+  <tr><td>서론</td><td>어떤 암호, 어떤 설정에서 무엇을 개선했나. 기여를 2~4개 항목으로, 숫자로 적는다(예: “12라운드 공격의 시간을 2ˣ에서 2ʸ로”)</td></tr>
+  <tr><td>배경</td><td>대상 암호, 차분 분석, Gohr의 구별자와 키 복구 틀. 독자가 다시 찾아보지 않아도 될 만큼만</td></tr>
+  <tr><td>방법</td><td>무엇을 바꿨고 왜 그게 도움이 되리라 보는가. 가능하면 암호 구조로 근거를 댄다</td></tr>
+  <tr><td>실험 설정</td><td>데이터 수, 분할, 모형 크기, 학습 시간, 하드웨어, 시드 수. 재현에 필요한 모든 것</td></tr>
+  <tr><td>결과</td><td>기준선(DDT, 기존 신경망)과 같은 조건 비교표, 평균과 표준편차, 공격이면 복잡도 계산 과정과 실제 실행 결과</td></tr>
+  <tr><td>논의와 한계</td><td>왜 잘 되었나, 어디서 안 되나, 결과가 다른 암호로 옮겨 가는가</td></tr>
+</table></div>
+    <p>이 분야의 주요 발표처는 IACR의 학회와 저널입니다: CRYPTO, EUROCRYPT, ASIACRYPT, FSE(논문은 ToSC에 실림), IACR Communications in Cryptology. 대부분 논문이 먼저 <a href="https://eprint.iacr.org/">ePrint</a>에 올라오므로, 새 결과는 ePrint에서 먼저 확인합니다. 코드와 학습된 모형을 함께 공개하는 것이 이제 거의 기본입니다.</p>
+    <div id="lab-checklist"></div>
+  </section>
+
+  <section id="plan">
+    <h2>6. 공부와 연구 계획</h2>
+    <p>석사 입학 전 약 두 달을 기준으로 한 예시입니다. 속도는 바꿔도 순서는 지키는 편이 좋습니다. 재현이 연구보다 먼저입니다.</p>
+    <ol>
+      <li><b>1~2주</b>: 1~4강과 실습 코드. neural.py로 5, 6라운드 구별자를 직접 학습해 정확도를 확인한다.</li>
+      <li><b>3~4주</b>: 5~6강, 그리고 2024년 서베이를 세 번 읽기로 정독. 읽으며 7강 표를 스스로 채워 본다.</li>
+      <li><b>5~6주</b>: 논문 한 편 재현. Gohr의 공개 코드(<a href="https://github.com/agohr/deep_speck">github.com/agohr/deep_speck</a>) 또는 AutoND로 논문의 숫자를 다시 얻는다. 다르면 왜 다른지 적는다.</li>
+      <li><b>7~8주</b>: 4절에서 주제 하나를 골라, lesson8_experiment.py 모양으로 첫 실험을 돌리고 한 쪽짜리 결과 메모를 쓴다. 이 메모를 들고 지도 교수님과 이야기한다.</li>
+    </ol>
+    <div id="lab-plan"></div>
+  </section>
+
+  <section id="practice">
+    <h2>7. 연습 문제</h2>
+    <p>위의 코드 문제와 함께, lesson8_experiment.py의 CONFIG에서 rounds를 6으로 바꿔 돌려 보세요. 두 차분의 차이가 5라운드보다 커지는지 작아지는지 예상한 다음 확인하고, 결과 JSON을 실험 메모에 붙여 두세요.</p>
+  </section>
+</main>
+<script src="../../assets/js/boot.js"></script>
+</body>
+</html>

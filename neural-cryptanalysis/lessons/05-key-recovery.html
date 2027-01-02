@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5강. 키 복구: 기본 공격 | 신경망 암호 분석</title>
+<script src="../../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body data-subject="neural-cryptanalysis" data-lesson="5">
+<main>
+  <header class="lesson-head">
+    <h1><span>5강</span> 키 복구: 기본 공격</h1>
+    <p class="lead">구별자는 “Real인가, Random인가”만 답합니다. 키를 알려 주지는 않습니다. 이 강의에서는 암호 분석 분야 2강의 <b>마지막 라운드 키 추측</b>을 신경망 구별자로 다시 해 보고, 고전적 차분과 중립 비트로 공격 라운드를 11까지 늘리는 Gohr의 기본 공격을 따라갑니다.</p>
+  </header>
+
+  <section id="idea">
+    <h2>1. 구별자로 키 후보 점수 매기기</h2>
+    <p>(r + 1)라운드 암호를 공격한다고 합시다. 암호를 앞부분 E₀(r라운드)와 마지막 한 라운드로 나눕니다. 마지막 라운드 키는 16비트라 후보가 2¹⁶개뿐입니다.</p>
+    <ol>
+      <li>입력 차분 α인 평문 쌍 m개를 암호화해 암호문 쌍을 얻습니다.</li>
+      <li>후보 k마다 모든 암호문 쌍을 k로 한 라운드 복호화합니다.</li>
+      <li>복호화한 쌍을 r라운드 구별자 N<sub>r</sub>에 넣고 로그 오즈를 더해 점수 V<sub>k</sub>를 냅니다.</li>
+    </ol>
+    <div class="eq"><math display="block"><msub><mi>V</mi><mi>k</mi></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>m</mi></munderover><msub><mi>log</mi><mn>2</mn></msub><mfrac><msub><mi>Z</mi><mrow><mi>j</mi><mo>,</mo><mi>k</mi></mrow></msub><mrow><mn>1</mn><mo>−</mo><msub><mi>Z</mi><mrow><mi>j</mi><mo>,</mo><mi>k</mi></mrow></msub></mrow></mfrac></math></div>
+    <p>올바른 키로 되돌리면 정말로 r라운드 Real 쌍이 되므로 점수가 높습니다. 틀린 키로 되돌리면 한 라운드를 엉뚱하게 더 지난 것과 비슷해 Random처럼 보이고 점수가 낮습니다. 암호 분석 2강에서 “차분이 β인가”를 세던 자리에 신경망 점수가 들어간 것입니다. 점수가 가장 높은 후보를 고릅니다.</p>
+    <p>실습 코드로 6라운드 SPECK을 5라운드 구별자로 공격하면 실제 키의 순위가 쌍 1개일 때 21위, 4개일 때 9위, 16개일 때 3위로 올라갑니다. 실제 키보다 위에 있는 후보들은 실제 키와 위쪽 비트만 다릅니다. 이유는 다음 절에서 봅니다.</p>
+    <div data-quiz="n5-score"></div>
+  </section>
+
+  <section id="profile">
+    <h2>2. 틀린 키 응답</h2>
+    <p>틀린 키라고 모두 똑같이 낮은 점수를 받지는 않습니다. 실제 키 k 대신 k ⊕ δ로 되돌렸을 때 구별자 출력의 평균 μ<sub>δ</sub>와 표준편차 σ<sub>δ</sub>를 δ마다 잰 것을 <button type="button" class="term" data-t="profile">틀린 키 응답</button>이라고 합니다. Gohr가 처음 재었고, 6강의 BayesianKeySearch가 이 표를 씁니다.</p>
+    <p>아래는 실습 코드의 5라운드 구별자로 실제로 잰 값입니다(δ마다 Real 쌍 128개).</p>
+    <div id="lab-profile"></div>
+    <p>δ = 0(올바른 키)의 평균 응답은 0.877이고, δ 전체의 중앙값은 0.20입니다. 그런데 위쪽 비트만 다른 δ = 2000, 4000, 8000, c000은 올바른 키와 거의 같습니다. 이유는 되돌리는 계산에 있습니다. 한 라운드 복호화는 (C<sub>L</sub> ⊕ k) ⊟ R을 계산합니다. 키의 비트 15가 틀리면 빼기 결과의 비트 15만 바뀌고 올림수는 밖으로 버려집니다. 두 암호문에 똑같이 일어나므로 <b>차분이 그대로</b>입니다. 비트 14, 13도 올림수가 비트 15까지만 가므로 차분이 거의 바뀌지 않습니다.</p>
+    <p>그래서 마지막 라운드 키의 위쪽 몇 비트는 이 단계에서 정할 수 없습니다. Gohr의 공격은 다음 라운드 키를 찾는 2단계에서 함께 정합니다. 반대로 아래쪽 비트가 하나 틀리면 응답이 확 떨어집니다. 이 모양이 6강에서 “관찰한 응답과 가장 잘 맞는 키”를 거꾸로 추정하는 근거가 됩니다.</p>
+    <div data-quiz="n5-1" data-title="문제 1"></div>
+  </section>
+
+  <section id="frame">
+    <h2>3. 1 + s + r + 1 구성</h2>
+    <p>구별자는 8라운드를 넘기 어렵고, 기본 생각대로면 7 + 1 = 8라운드가 사실상 한계입니다. 더 늘리려면 앞에 라운드를 붙입니다. Bao 등(ASIACRYPT 2022)이 정리한 표기로 공격은 네 부분입니다.</p>
+<div class="scroll"><table>
+  <tr><th>부분</th><th>하는 일</th><th>Gohr의 11라운드</th></tr>
+  <tr><td>1</td><td>1-round free. 1라운드 뒤 차분을 평문 선택만으로 정한다(2강)</td><td>1라운드</td></tr>
+  <tr><td>s</td><td>확률적인 <button type="button" class="term" data-t="cd">고전적 차분</button>으로 구별자의 입력 차분까지 간다</td><td>2라운드, (0211, 0a04) → (0040, 0000), 2⁻⁶</td></tr>
+  <tr><td>r</td><td>신경망 구별자</td><td>7라운드 N₇</td></tr>
+  <tr><td>1</td><td>마지막 라운드 키를 추측해 되돌린다</td><td>1라운드</td></tr>
+</table></div>
+    <p>1 + 2 + 7 + 1 = 11라운드입니다. 같은 틀로 N₈을 쓰면 12라운드가 되고, Bao 등은 s = 3인 고전적 차분으로 13라운드를 공격했습니다.</p>
+    <div data-quiz="n5-frame"></div>
+  </section>
+
+  <section id="neutral">
+    <h2>4. 중립 비트와 structure</h2>
+    <p>앞에 붙인 고전적 차분 때문에 문제가 생깁니다. 확률이 2⁻⁶이므로 평문 쌍 64개 중 한 개만 구별자의 입력 차분에 도착합니다. 나머지는 잡음입니다. 그런데 7라운드 구별자는 약해서 같은 키의 Real 쌍을 수십 개 모아야 점수가 의미 있어집니다(4강). 잡음 쌍 63개가 섞이면 신호가 묻힙니다.</p>
+    <p>해결책은 <b>함께 맞거나 함께 틀리는 쌍의 묶음</b>을 만드는 것입니다. <button type="button" class="term" data-t="neutral">중립 비트</button>는 두 평문에서 함께 뒤집어도 차분이 성립하는지 아닌지가 바뀌지 않는 비트입니다. SHA-0 충돌 공격(Biham, Chen, CRYPTO 2004)에서 나온 개념입니다.</p>
+    <ol>
+      <li>1-round free로 1라운드 뒤 차분이 (0211, 0a04)인 기준 쌍을 만듭니다.</li>
+      <li>중립 비트 6개의 값을 모든 조합으로 바꿔 2⁶ = 64쌍을 만듭니다. 두 평문에 같은 비트를 뒤집으므로 차분은 유지됩니다.</li>
+      <li>기준 쌍이 고전적 차분을 따르면 64쌍이 (거의) 모두 따르고, 따르지 않으면 모두 따르지 않습니다.</li>
+    </ol>
+    <p>이 64쌍이 하나의 <button type="button" class="term" data-t="structure">structure</button>입니다. 키 점수를 structure 단위로 더하면, 맞는 structure에서는 64쌍이 모두 신호가 됩니다. Gohr가 쓴 비트 6개 중 3개는 항상 중립이고, 나머지 3개는 80~97%의 확률로만 중립입니다. 그래서 맞는 structure 안에서도 일부 쌍이 어긋나 점수가 깎이고, 이것이 공격 실패의 주된 원인이 됩니다. Bao 등은 중립 비트의 개념을 여러 비트를 함께 뒤집는 집합, 조건부로 중립인 집합 등으로 넓혀 더 긴 고전적 차분에도 structure를 만들었습니다.</p>
+    <div data-quiz="n5-struct"></div>
+  </section>
+
+  <section id="basic">
+    <h2>5. 기본 공격 알고리즘</h2>
+    <p>입력은 structure m개, 구별자 N₇과 N₆, 임계값 c₁, c₂입니다. structure를 하나씩 처리합니다.</p>
+    <ol>
+      <li>마지막 라운드 키 후보 2¹⁶개로 64쌍을 한 라운드 되돌리고 N₇ 점수 V<sub>k</sub>를 냅니다.</li>
+      <li>V<sub>k</sub> &gt; c₁인 후보마다 한 라운드 더 되돌려 끝에서 두 번째 키 후보 2¹⁶개의 N₆ 점수 W<sub>k′</sub>를 냅니다.</li>
+      <li>W<sub>k′</sub> &gt; c₂이면 (k, k′)를 답으로 내고 멈춥니다.</li>
+    </ol>
+    <p>c₁은 고전적 차분을 따르지 않는 structure를 걸러 내는 문턱입니다. 틀린 structure에서 나오는 가장 높은 점수보다 커야 합니다. Gohr는 c₁ = 15, c₂ = 100을 썼습니다. 2단계는 6라운드 구별자(정확도 약 0.79)라 신호가 훨씬 강해서, 올바른 키가 압도적인 점수로 1위가 됩니다. 위쪽 비트만 다른 가짜 후보들은 여기서 떨어집니다.</p>
+  </section>
+
+  <section id="success">
+    <h2>6. 성공 확률과 비용</h2>
+    <p>structure 하나가 맞을 확률은 p = 2⁻⁶입니다. structure N개 중 적어도 하나가 맞을 확률은 다음과 같습니다.</p>
+    <div class="eq"><math display="block"><mn>1</mn><mo>−</mo><msup><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo>)</mo></mrow><mi>N</mi></msup></math></div>
+    <div id="lab-success"></div>
+    <p>실제 성공률은 이보다 낮습니다. 맞는 structure도 확률적 중립 비트 때문에 일부 쌍이 어긋나면 점수가 c₁을 넘지 못할 수 있습니다.</p>
+    <p>비용은 신경망 호출 횟수로 셉니다. structure 하나의 1단계가 2¹⁶ × 64 = 2²²번이고, 맞는 structure를 만나려면 평균 64개를 처리하므로 약 2²⁸번입니다. 데이터는 structure 100개면 100 × 64 × 2 = 12,800 ≈ 2¹³·⁶개의 선택 평문입니다. Gohr는 실행 시간을 같은 시간에 할 수 있는 SPECK 암호화 횟수로 바꿔 11라운드 공격의 시간 복잡도를 약 2³⁸로 보고했습니다. 같은 라운드의 기존 차분 공격(Dinur, 2014)은 2⁴⁶이었습니다.</p>
+    <p>계산 대부분은 틀린 structure와 틀린 키에 쓰입니다. 65,536개 후보 중 의미 있는 것은 몇 개뿐입니다. 이 낭비를 줄이는 것이 6강의 개선된 공격입니다.</p>
+    <div data-quiz="n5-succ"></div>
+    <div data-quiz="n5-cost"></div>
+  </section>
+
+  <section id="practice">
+    <h2>7. 연습 문제</h2>
+    <h3>코드로 구현하기</h3>
+    <p>lesson5_practice.py에서 키 후보 점수 매기기와 틀린 키 응답 재기를 채웁니다. 6라운드 SPECK을 5라운드 구별자로 공격하고, 잰 응답 표를 profile5.npy로 저장합니다. 6강이 이 파일을 씁니다. CPU로 30초쯤 걸립니다.</p>
+    <ul class="files"><li><a href="../code/lesson5_practice.py" download>lesson5_practice.py</a> (빈칸)</li><li><a href="../code/neural.py" download>neural.py</a>, <a href="../code/speck.py" download>speck.py</a> (함께 필요)</li><li><a href="../code/lesson5_solution.py" download>lesson5_solution.py</a> (풀이)</li></ul>
+    <div data-quiz="n5-code" data-title="실행 결과"></div>
+  </section>
+</main>
+<script src="../../assets/js/boot.js"></script>
+</body>
+</html>
